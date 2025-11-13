@@ -1,0 +1,698 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <title>Mika AI Dialogue Station - 管理后台</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <link rel="stylesheet" href="../assets/theme.css" />
+  <style>
+    body {
+      padding: 2rem;
+      display: flex;
+      flex-direction: column;
+      gap: 1.5rem;
+    }
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    nav {
+      display: flex;
+      gap: 0.75rem;
+      flex-wrap: wrap;
+    }
+    nav button {
+      padding: 0.5rem 1rem;
+      border-radius: 999px;
+      font-size: 0.95rem;
+    }
+    nav button.active {
+      box-shadow: 0 12px 24px rgba(92,74,191,0.25);
+    }
+    section.card {
+      display: none;
+    }
+    section.card.active {
+      display: block;
+    }
+    form .field {
+      margin-bottom: 1rem;
+    }
+    form label {
+      display: block;
+      font-weight: 600;
+      margin-bottom: 0.5rem;
+    }
+    table { 
+      width: 100%;
+      border-collapse: collapse;
+    }
+    table th, table td {
+      padding: 0.75rem;
+      border-bottom: 1px solid rgba(140,122,230,0.12);
+      text-align: left;
+    }
+    .muted {
+      color: var(--muted);
+    }
+    .models-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.75rem;
+      margin-bottom: 1rem;
+    }
+    .models-actions input[type="text"] {
+      padding: 0.55rem 0.85rem;
+      border-radius: 14px;
+      border: 1px solid rgba(140,122,230,0.25);
+      min-width: 220px;
+    }
+    .model-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+      gap: 1rem;
+      margin-bottom: 1.5rem;
+    }
+    .model-card {
+      background: rgba(255, 255, 255, 0.92);
+      border-radius: 18px;
+      padding: 1rem;
+      border: 1px solid rgba(140,122,230,0.18);
+      display: flex;
+      flex-direction: column;
+      gap: 0.65rem;
+      box-shadow: 0 12px 30px rgba(92, 74, 191, 0.08);
+    }
+    .model-card header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.5rem;
+    }
+    .model-card header span {
+      font-weight: 600;
+    }
+    .model-card header input[type="checkbox"] {
+      width: 18px;
+      height: 18px;
+    }
+    .model-card .model-toggle {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      font-weight: 600;
+    }
+    .model-card .description {
+      font-size: 0.82rem;
+      color: var(--muted);
+      min-height: 2.4em;
+    }
+    .model-card .alias-input {
+      padding: 0.45rem 0.75rem;
+      border-radius: 12px;
+      border: 1px solid rgba(140,122,230,0.2);
+    }
+    #login-card {
+      max-width: 420px;
+      margin: 4rem auto;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Mika AI Dialogue Station · 管理后台</h1>
+    <button id="admin-logout">退出后台</button>
+  </header>
+  <div id="status-banner" class="alert"></div>
+  <div id="login-card" class="card hidden">
+    <h2>首次初始化登录</h2>
+    <p style="color:var(--muted);">使用 admin@example.com / admin/123456 完成首次配置，登录成功后系统将自动禁用密码登录。</p>
+    <form id="login-form">
+      <div class="field">
+        <label for="login-email">邮箱</label>
+        <input type="email" id="login-email" name="email" required value="admin@example.com" />
+      </div>
+      <div class="field">
+        <label for="login-password">密码</label>
+        <input type="password" id="login-password" name="password" required />
+      </div>
+      <button type="submit">登录并禁用密码</button>
+    </form>
+    <div id="oauth-tip" class="alert hidden" style="margin-top:1rem;">
+      管理员密码登录已禁用，请使用 Aurora OAuth2 登录：<br/>
+      <button onclick="window.location.href='/auth/login'" style="margin-top:0.5rem;">前往 OAuth 登录</button>
+    </div>
+  </div>
+
+  <nav id="nav" class="hidden">
+    <button data-target="aurora" class="active">Aurora 配置</button>
+    <button data-target="newapi">newapi 配置</button>
+    <button data-target="models">模型管理</button>
+    <button data-target="billing">双账本</button>
+    <button data-target="ratelimit">限流策略</button>
+    <button data-target="logs">扣费日志</button>
+    <button data-target="users">用户管理</button>
+  </nav>
+
+  <section id="section-aurora" class="card active">
+    <h2>Aurora OAuth2 配置</h2>
+    <form id="aurora-form">
+      <div class="field"><label>Base URL</label><input name="base_url" placeholder="https://aurora.example.com" required /></div>
+      <div class="field"><label>Client ID</label><input name="client_id" required /></div>
+      <div class="field"><label>Client Secret</label><input name="client_secret" required /></div>
+      <div class="field"><label>Authorization Endpoint</label><input name="authorization_endpoint" required /></div>
+      <div class="field"><label>Token Endpoint</label><input name="token_endpoint" required /></div>
+      <div class="field"><label>Userinfo Endpoint</label><input name="userinfo_endpoint" required /></div>
+      <div class="field"><label>Redirect URI</label><input name="redirect_uri" placeholder="https://dialogue.example.com/auth/callback" required /></div>
+      <button type="submit">保存配置</button>
+    </form>
+    <div class="alert" id="aurora-next"></div>
+  </section>
+
+  <section id="section-newapi" class="card">
+    <h2>newapi 基础配置</h2>
+    <form id="newapi-form">
+      <div class="field"><label>Base URL</label><input name="base_url" required /></div>
+      <div class="field"><label>API Key</label><input name="api_key" required /></div>
+      <button type="submit">保存</button>
+    </form>
+  </section>
+
+  <section id="section-models" class="card">
+    <h2>模型管理</h2>
+    <div class="models-actions">
+      <button type="button" id="models-refresh">从 newapi 拉取模型</button>
+      <input type="text" id="manual-model-id" placeholder="手动输入模型 ID" />
+      <button type="button" class="ghost-btn" id="models-add-manual">添加自定义模型</button>
+      <span id="models-status" class="muted"></span>
+    </div>
+    <div id="models-list" class="model-grid"></div>
+    <form id="models-form">
+      <div class="field">
+        <label>默认模型</label>
+        <select name="default_model" id="default-model-select">
+          <option value="">未设置</option>
+        </select>
+      </div>
+      <button type="submit">保存模型设置</button>
+    </form>
+  </section>
+
+  <section id="section-billing" class="card">
+    <h2>双账本计费</h2>
+    <form id="billing-form">
+      <div class="field"><label>触发阈值（tokens）</label><input name="billing_threshold_tokens" type="number" min="1" value="10" /></div>
+      <div class="field"><label>Aurora service_key</label><input name="aurora_service_key" value="ai_generate" /></div>
+      <div class="field"><label>Aurora 扣费单位</label><input name="aurora_deduction_unit" type="number" min="1" value="10" /></div>
+      <button type="submit">保存</button>
+    </form>
+  </section>
+
+  <section id="section-ratelimit" class="card">
+    <h2>限流策略</h2>
+    <form id="ratelimit-form">
+      <div class="field"><label>用户每分钟请求数</label><input name="per_minute" type="number" value="30" /></div>
+      <div class="field"><label>用户并发流数量</label><input name="concurrent_streams" type="number" value="3" /></div>
+      <div class="field"><label>IP 每分钟请求数</label><input name="ip_per_minute" type="number" value="120" /></div>
+      <button type="submit">保存</button>
+    </form>
+  </section>
+
+  <section id="section-logs" class="card">
+    <h2>扣费日志</h2>
+    <div id="logs-table"></div>
+  </section>
+
+  <section id="section-users" class="card">
+    <h2>用户管理</h2>
+    <div id="users-table"></div>
+  </section>
+
+  <script>
+    const nav = document.getElementById('nav');
+    const statusBanner = document.getElementById('status-banner');
+    const sections = document.querySelectorAll('section.card');
+    const loginCard = document.getElementById('login-card');
+    const loginForm = document.getElementById('login-form');
+    const oauthTip = document.getElementById('oauth-tip');
+    const modelsList = document.getElementById('models-list');
+    const modelsStatus = document.getElementById('models-status');
+    const manualModelInput = document.getElementById('manual-model-id');
+    const addManualBtn = document.getElementById('models-add-manual');
+    const modelsRefreshBtn = document.getElementById('models-refresh');
+    const modelsForm = document.getElementById('models-form');
+    const defaultModelSelect = document.getElementById('default-model-select');
+
+    let availableModels = [];
+    let modelState = { enabled: new Set(), aliases: {}, default_model: '' };
+    let modelConfigInitialized = false;
+
+    function setModelsStatus(text, type = 'info') {
+      if (!modelsStatus) return;
+      modelsStatus.textContent = text || '';
+      modelsStatus.dataset.state = type;
+      if (type === 'error') {
+        modelsStatus.style.color = '#c0392b';
+      } else if (type === 'success') {
+        modelsStatus.style.color = 'var(--accent-strong)';
+      } else if (type === 'warning') {
+        modelsStatus.style.color = '#d35400';
+      } else {
+        modelsStatus.style.color = 'var(--muted)';
+      }
+    }
+
+    function updateModelsSummary() {
+      if (!modelsStatus || modelsStatus.dataset.state === 'error') return;
+      if (modelState.enabled.size === 0) {
+        setModelsStatus('尚未启用模型，保存后用户将无法对话', 'warning');
+        return;
+      }
+      const defaultName = modelState.default_model
+        ? (modelState.aliases[modelState.default_model] || modelState.default_model)
+        : '未设置';
+      const suffix = modelState.default_model ? `，默认模型：${defaultName}` : '，默认模型尚未设置';
+      setModelsStatus(`已启用 ${modelState.enabled.size} 个模型${suffix}`, 'info');
+    }
+
+    function ensureDefaultInEnabled() {
+      if (modelState.default_model) {
+        modelState.enabled.add(modelState.default_model);
+      }
+    }
+
+    function applyModelConfig(cfg = {}) {
+      modelState = {
+        enabled: new Set(Array.isArray(cfg.enabled_models) ? cfg.enabled_models : []),
+        aliases: { ...(cfg.model_aliases || {}) },
+        default_model: cfg.default_model || '',
+      };
+      ensureDefaultInEnabled();
+      modelConfigInitialized = true;
+      renderModelList();
+    }
+
+    function updateDefaultSelect(models) {
+      if (!defaultModelSelect) return;
+      const enabledModels = models.filter((model) => modelState.enabled.has(model.id));
+      const currentDefault = modelState.default_model;
+      defaultModelSelect.innerHTML = '';
+      const blank = document.createElement('option');
+      blank.value = '';
+      blank.textContent = '未设置';
+      defaultModelSelect.appendChild(blank);
+      enabledModels.forEach((model) => {
+        const opt = document.createElement('option');
+        opt.value = model.id;
+        opt.textContent = modelState.aliases[model.id] || model.id;
+        defaultModelSelect.appendChild(opt);
+      });
+      if (currentDefault && modelState.enabled.has(currentDefault)) {
+        defaultModelSelect.value = currentDefault;
+      } else {
+        defaultModelSelect.value = '';
+        if (currentDefault && !modelState.enabled.has(currentDefault)) {
+          modelState.default_model = '';
+        }
+      }
+    }
+
+    function renderModelList() {
+      if (!modelsList) return;
+      ensureDefaultInEnabled();
+      const aggregate = [...availableModels];
+      modelState.enabled.forEach((id) => {
+        if (!aggregate.some((item) => item.id === id)) {
+          aggregate.push({ id, description: '自定义模型（未在 newapi 列表中）', owned_by: 'manual', custom: true });
+        }
+      });
+      aggregate.sort((a, b) => a.id.localeCompare(b.id));
+      modelsList.innerHTML = '';
+      if (aggregate.length === 0) {
+        const empty = document.createElement('p');
+        empty.className = 'muted';
+        empty.textContent = '尚未加载模型，请先刷新或添加自定义模型。';
+        modelsList.appendChild(empty);
+      } else {
+        const frag = document.createDocumentFragment();
+        aggregate.forEach((model) => {
+          const card = document.createElement('div');
+          card.className = 'model-card';
+          const header = document.createElement('header');
+          const toggle = document.createElement('label');
+          toggle.className = 'model-toggle';
+          const checkbox = document.createElement('input');
+          checkbox.type = 'checkbox';
+          checkbox.dataset.model = model.id;
+          checkbox.checked = modelState.enabled.has(model.id);
+          const idSpan = document.createElement('span');
+          idSpan.textContent = model.id;
+          toggle.appendChild(checkbox);
+          toggle.appendChild(idSpan);
+          header.appendChild(toggle);
+          const origin = document.createElement('span');
+          origin.className = 'muted';
+          origin.style.fontSize = '0.75rem';
+          origin.textContent = model.custom ? '自定义' : (model.owned_by || '');
+          header.appendChild(origin);
+          card.appendChild(header);
+          const desc = document.createElement('div');
+          desc.className = 'description';
+          desc.textContent = model.description || (model.custom ? '自定义模型（未在 newapi 列表中）' : '—');
+          card.appendChild(desc);
+          const aliasLabel = document.createElement('label');
+          aliasLabel.className = 'muted';
+          aliasLabel.style.fontSize = '0.75rem';
+          aliasLabel.textContent = '别名（可选）';
+          card.appendChild(aliasLabel);
+          const aliasInput = document.createElement('input');
+          aliasInput.type = 'text';
+          aliasInput.className = 'alias-input';
+          aliasInput.dataset.alias = model.id;
+          aliasInput.value = modelState.aliases[model.id] || '';
+          card.appendChild(aliasInput);
+
+          checkbox.addEventListener('change', () => {
+            if (checkbox.checked) {
+              modelState.enabled.add(model.id);
+            } else {
+              modelState.enabled.delete(model.id);
+              if (modelState.default_model === model.id) {
+                modelState.default_model = '';
+              }
+            }
+            renderModelList();
+          });
+
+          aliasInput.addEventListener('input', () => {
+            const value = aliasInput.value.trim();
+            if (value) {
+              modelState.aliases[model.id] = value;
+            } else {
+              delete modelState.aliases[model.id];
+            }
+          });
+
+          frag.appendChild(card);
+        });
+        modelsList.appendChild(frag);
+      }
+      updateDefaultSelect(aggregate);
+      updateModelsSummary();
+    }
+
+    async function refreshModels(silent = false) {
+      try {
+        const res = await fetch('/admin/api/models/available');
+        const payload = await res.json();
+        if (!res.ok) {
+          throw new Error(payload.message || '无法加载模型');
+        }
+        availableModels = payload.data || [];
+        if (!modelConfigInitialized && payload.config) {
+          applyModelConfig(payload.config);
+        } else {
+          renderModelList();
+        }
+        if (!silent) {
+          setModelsStatus(`已从 newapi 拉取 ${availableModels.length} 个模型`, 'success');
+          showStatus('模型列表已刷新', 'success');
+        } else if (availableModels.length === 0) {
+          setModelsStatus('newapi 未返回模型，请稍后刷新', 'warning');
+        } else {
+          updateModelsSummary();
+        }
+      } catch (error) {
+        setModelsStatus(error.message || '无法加载模型', 'error');
+        if (!silent) {
+          showStatus('拉取模型失败：' + (error.message || ''), 'error');
+        }
+      }
+    }
+
+    nav.addEventListener('click', (event) => {
+      if (event.target.tagName !== 'BUTTON') return;
+      nav.querySelectorAll('button').forEach((btn) => btn.classList.remove('active'));
+      event.target.classList.add('active');
+      sections.forEach((section) => section.classList.remove('active'));
+      const target = event.target.dataset.target;
+      document.getElementById(`section-${target}`).classList.add('active');
+      if (target === 'logs') {
+        loadLogs();
+      }
+      if (target === 'users') {
+        loadUsers();
+      }
+      if (target === 'models') {
+        refreshModels(true);
+      }
+    });
+
+    function showStatus(message, type = 'info') {
+      statusBanner.textContent = message;
+      statusBanner.className = 'alert ' + (type === 'error' ? 'danger' : type === 'success' ? 'success' : '');
+    }
+
+    async function fetchSession() {
+      const res = await fetch('/admin/api/session');
+      if (res.status === 403) {
+        await setupLogin();
+        return null;
+      }
+      const data = await res.json();
+      nav.classList.remove('hidden');
+      loginCard.classList.add('hidden');
+      await loadConfig();
+      await refreshModels(true);
+      if (!data.aurora_ready) {
+        showStatus('请先填写 Aurora OAuth2 配置并完成授权', 'error');
+        nav.querySelectorAll('button').forEach((btn) => {
+          if (btn.dataset.target !== 'aurora') {
+            btn.disabled = true;
+            btn.classList.remove('active');
+          }
+        });
+        document.getElementById('section-aurora').classList.add('active');
+      } else {
+        showStatus('Aurora 授权就绪，可以进行全部配置', 'success');
+        nav.querySelectorAll('button').forEach((btn) => btn.disabled = false);
+      }
+      return data;
+    }
+
+    async function setupLogin() {
+      loginCard.classList.remove('hidden');
+      nav.classList.add('hidden');
+      sections.forEach((section) => section.classList.remove('active'));
+      const statusRes = await fetch('/auth/password-status');
+      const status = await statusRes.json();
+      if (!status.enabled) {
+        oauthTip.classList.remove('hidden');
+        loginForm.classList.add('hidden');
+        showStatus('请通过 Aurora OAuth2 登录管理员账号', 'info');
+      } else {
+        oauthTip.classList.add('hidden');
+        loginForm.classList.remove('hidden');
+        showStatus('需要使用默认管理员账号完成初始化', 'info');
+      }
+    }
+
+    loginForm?.addEventListener('submit', async (event) => {
+      event.preventDefault();
+      const formData = new FormData(loginForm);
+      const res = await fetch('/auth/admin-password', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          email: formData.get('email') || document.getElementById('login-email').value,
+          password: formData.get('password') || document.getElementById('login-password').value,
+        }),
+      });
+      if (res.ok) {
+        await fetchSession();
+      } else {
+        showStatus('管理员密码验证失败或已禁用', 'error');
+      }
+    });
+
+    async function loadConfig() {
+      const res = await fetch('/admin/api/config');
+      if (!res.ok) return;
+      const data = await res.json();
+      const cfg = data.config;
+      Object.entries(cfg.aurora || {}).forEach(([k, v]) => {
+        const field = document.querySelector(`#aurora-form [name="${k}"]`);
+        if (field) field.value = v;
+      });
+      Object.entries(cfg.newapi || {}).forEach(([k, v]) => {
+        const field = document.querySelector(`#newapi-form [name="${k}"]`);
+        if (field) field.value = v;
+      });
+      applyModelConfig(cfg.newapi || {});
+      Object.entries(cfg.billing || {}).forEach(([k, v]) => {
+        const field = document.querySelector(`#billing-form [name="${k}"]`);
+        if (field) field.value = v;
+      });
+      Object.entries(cfg.rate_limit || {}).forEach(([k, v]) => {
+        const field = document.querySelector(`#ratelimit-form [name="${k}"]`);
+        if (field) field.value = v;
+      });
+      document.getElementById('aurora-next').textContent = '保存后请点击下方按钮前往 Aurora 授权登录。';
+    }
+
+    function postForm(formId, url, transform) {
+      const form = document.getElementById(formId);
+      if (!form) return;
+      form.addEventListener('submit', async (event) => {
+        event.preventDefault();
+        const formData = new FormData(form);
+        const body = {};
+        formData.forEach((value, key) => {
+          body[key] = value;
+        });
+        if (transform) transform(body);
+        const res = await fetch(url, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(body),
+        });
+        if (res.ok) {
+          showStatus('已保存', 'success');
+          if (url.includes('aurora')) {
+            document.getElementById('aurora-next').innerHTML = '配置已保存。<br/>下一步：<button onclick="window.location.href='/auth/login'">前往 Aurora OAuth 登录</button>';
+          }
+        } else {
+          showStatus('保存失败', 'error');
+        }
+      });
+    }
+
+    postForm('aurora-form', '/admin/api/config/aurora');
+    postForm('newapi-form', '/admin/api/config/newapi');
+    postForm('billing-form', '/admin/api/config/billing');
+    postForm('ratelimit-form', '/admin/api/config/rate-limit');
+
+    modelsRefreshBtn?.addEventListener('click', () => refreshModels());
+
+    function addManualModel() {
+      if (!manualModelInput) return;
+      const id = manualModelInput.value.trim();
+      if (!id) {
+        setModelsStatus('请输入有效的模型 ID', 'error');
+        return;
+      }
+      modelState.enabled.add(id);
+      if (!availableModels.some((model) => model.id === id)) {
+        availableModels.push({ id, description: '自定义模型（未在 newapi 列表中）', owned_by: 'manual', custom: true });
+      }
+      manualModelInput.value = '';
+      renderModelList();
+      setModelsStatus('已添加自定义模型', 'success');
+    }
+
+    addManualBtn?.addEventListener('click', addManualModel);
+    manualModelInput?.addEventListener('keydown', (event) => {
+      if (event.key === 'Enter') {
+        event.preventDefault();
+        addManualModel();
+      }
+    });
+
+    defaultModelSelect?.addEventListener('change', () => {
+      const value = defaultModelSelect.value;
+      if (value) {
+        modelState.enabled.add(value);
+        modelState.default_model = value;
+      } else {
+        modelState.default_model = '';
+      }
+      updateModelsSummary();
+    });
+
+    modelsForm?.addEventListener('submit', async (event) => {
+      event.preventDefault();
+      if (modelState.enabled.size === 0) {
+        setModelsStatus('请至少启用一个模型再保存', 'error');
+        showStatus('请至少启用一个模型再保存', 'error');
+        return;
+      }
+      const defaultValue = defaultModelSelect?.value || '';
+      if (defaultValue) {
+        modelState.enabled.add(defaultValue);
+        modelState.default_model = defaultValue;
+      } else {
+        modelState.default_model = '';
+      }
+      const cleanedAliases = {};
+      Object.entries(modelState.aliases).forEach(([key, value]) => {
+        if (value && value.trim()) {
+          cleanedAliases[key] = value.trim();
+        }
+      });
+      modelState.aliases = { ...cleanedAliases };
+      const body = {
+        enabled_models: Array.from(modelState.enabled).sort(),
+        model_aliases: modelState.aliases,
+        default_model: modelState.default_model,
+      };
+      const res = await fetch('/admin/api/config/models', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(body),
+      });
+      if (res.ok) {
+        renderModelList();
+        setModelsStatus('模型设置已保存', 'success');
+        showStatus('模型设置已保存', 'success');
+      } else {
+        setModelsStatus('模型设置保存失败', 'error');
+        showStatus('模型设置保存失败', 'error');
+      }
+    });
+
+    async function loadLogs() {
+      const res = await fetch('/admin/api/billing/logs');
+      if (!res.ok) return;
+      const data = await res.json();
+      const table = [`<table><thead><tr><th>时间</th><th>用户</th><th>tokens</th><th>状态</th><th>响应</th></tr></thead><tbody>`];
+      data.data.forEach((row) => {
+        table.push(`<tr><td>${row.created_at}</td><td>${row.email || '未知'}</td><td>${row.tokens_batch}</td><td>${row.success ? '<span class="badge">成功</span>' : '<span class="badge" style="background:rgba(231,76,60,0.2);color:#c0392b;">失败</span>'}</td><td><code style="font-size:0.75rem;">${row.aurora_response_code}</code></td></tr>`);
+      });
+      table.push('</tbody></table>');
+      document.getElementById('logs-table').innerHTML = table.join('');
+    }
+
+    async function loadUsers() {
+      const res = await fetch('/admin/api/users');
+      if (!res.ok) return;
+      const data = await res.json();
+      const table = [`<table><thead><tr><th>ID</th><th>Email</th><th>Aurora ID</th><th>管理员</th><th>冻结</th><th>操作</th></tr></thead><tbody>`];
+      data.data.forEach((user) => {
+        table.push(`<tr><td>${user.id}</td><td>${user.email}</td><td>${user.aurora_user_id || ''}</td><td>${user.is_admin ? '是' : '否'}</td><td>${user.is_blocked ? '是' : '否'}</td><td><button data-user="${user.id}" data-block="${user.is_blocked ? 0 : 1}">${user.is_blocked ? '解除冻结' : '冻结'}</button></td></tr>`);
+      });
+      table.push('</tbody></table>');
+      const container = document.getElementById('users-table');
+      container.innerHTML = table.join('');
+      container.querySelectorAll('button').forEach((btn) => {
+        btn.addEventListener('click', async () => {
+          await fetch(`/admin/api/users/${btn.dataset.user}/block`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ blocked: Number(btn.dataset.block) === 1 }),
+          });
+          loadUsers();
+        });
+      });
+    }
+
+    document.getElementById('admin-logout').addEventListener('click', async () => {
+      await fetch('/auth/logout', { method: 'POST' });
+      window.location.href = '/auth/login';
+    });
+
+    fetchSession();
+  </script>
+</body>
+</html>
