@@ -7,4 +7,23 @@ DirectoryIndex index.php
     RewriteCond %{REQUEST_FILENAME} -d
     RewriteRule ^ - [L]
     RewriteRule ^ index.php [QSA,L]
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+    RewriteBase /
+
+    # Ensure existing files and directories are served directly
+    RewriteCond %{REQUEST_FILENAME} -f [OR]
+    RewriteCond %{REQUEST_FILENAME} -d
+    RewriteRule ^ - [L]
+
+    RewriteRule ^(.*)$ index.php?route=$1 [QSA,L]
+</IfModule>
+
+    # Route all other requests through index.php
+    RewriteRule ^ index.php [L,QSA]
+</IfModule>
+
+# Fallback when mod_rewrite is unavailable
+<IfModule !mod_rewrite.c>
+    DirectoryIndex index.php
 </IfModule>
