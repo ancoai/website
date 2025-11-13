@@ -2,6 +2,7 @@ import express from 'express';
 import { requireAdmin } from '../middleware/authGuard.js';
 import configService from '../services/configService.js';
 import userService from '../services/userService.js';
+import newapiClient from '../services/newapiClient.js';
 import db from '../db/client.js';
 
 const router = express.Router();
@@ -57,6 +58,32 @@ router.post('/config/models', (req, res) => {
   };
   configService.setConfig('newapi', next);
   res.json({ status: 'success', newapi: next });
+});
+
+router.get('/models/available', async (req, res) => {
+  try {
+    const payload = await newapiClient.listModels();
+    const cfg = configService.getConfig('newapi') || {};
+    const mapped = (payload.data || []).map((item) => ({
+      id: item.id,
+      created: item.created,
+      description: item.description,
+      owned_by: item.owned_by,
+    }));
+    res.json({
+      data: mapped,
+      config: {
+        enabled_models: cfg.enabled_models || [],
+        model_aliases: cfg.model_aliases || {},
+        default_model: cfg.default_model || '',
+      },
+    });
+  } catch (err) {
+    res.status(400).json({
+      error: 'newapi_unavailable',
+      message: err.message || 'Unable to reach newapi',
+    });
+  }
 });
 
 router.post('/config/billing', (req, res) => {

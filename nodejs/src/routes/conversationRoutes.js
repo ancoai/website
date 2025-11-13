@@ -16,6 +16,13 @@ router.post('/', (req, res) => {
   res.json({ status: 'success', conversation });
 });
 
+router.get('/export', (req, res) => {
+  const data = conversationService.exportConversations(req.session.user.id);
+  res.setHeader('Content-Type', 'application/json');
+  res.setHeader('Content-Disposition', 'attachment; filename="mika-conversations.json"');
+  res.send(JSON.stringify({ exported_at: new Date().toISOString(), conversations: data }, null, 2));
+});
+
 router.get('/:id', (req, res) => {
   const convo = conversationService.getConversation(req.params.id, req.session.user.id);
   if (!convo) {
@@ -31,6 +38,11 @@ router.delete('/:id', (req, res) => {
     return res.status(404).json({ error: 'not_found' });
   }
   conversationService.deleteConversation(req.params.id, req.session.user.id);
+  res.json({ status: 'success' });
+});
+
+router.delete('/', (req, res) => {
+  conversationService.deleteAllConversations(req.session.user.id);
   res.json({ status: 'success' });
 });
 
