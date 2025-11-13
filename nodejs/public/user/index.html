@@ -8,464 +8,171 @@
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github-dark-dimmed.min.css" integrity="sha512-uG2Gj33jjXNMTvEihQ/HVbUaz2YsmiFjCwXTlzAIXazhbugzuDUFcPRl1BDpRP70dNDO7xjoMnIKh4j/wcgUpg==" crossorigin="anonymous" referrerpolicy="no-referrer" />
   <style>
     body {
-      margin: 0;
-      min-height: 100vh;
-      display: grid;
-      grid-template-columns: 320px 1fr;
-      background: linear-gradient(140deg, rgba(245, 241, 255, 0.96), rgba(255, 248, 240, 0.96));
-      color: var(--text);
-      overflow: hidden;
+      display: flex;
+      gap: 1.5rem;
+      padding: 1.5rem;
     }
-    .sidebar {
-      background: rgba(255, 255, 255, 0.82);
-      border-right: 1px solid rgba(140, 122, 230, 0.15);
-      box-shadow: 24px 0 45px -32px rgba(83, 64, 160, 0.25);
+    #sidebar {
+      width: 280px;
       display: flex;
       flex-direction: column;
-      padding: 1.5rem;
-      gap: 1.25rem;
-      backdrop-filter: blur(14px);
-      position: relative;
-    }
-    .sidebar__brand {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
       gap: 1rem;
     }
-    #menu-close {
-      display: none;
-    }
-    .brand-mark {
-      display: flex;
-      align-items: center;
-      gap: 0.75rem;
-    }
-    .brand-icon {
-      width: 44px;
-      height: 44px;
-      border-radius: 16px;
-      background: linear-gradient(135deg, rgba(92,74,191,0.85), rgba(243,224,255,0.95));
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      color: white;
-      font-weight: 700;
-      font-size: 1.2rem;
-      box-shadow: 0 16px 35px rgba(83, 64, 160, 0.25);
-    }
-    .brand-text h1 {
-      margin: 0;
-      font-size: 1.25rem;
-      letter-spacing: 0.02em;
-    }
-    .brand-text span {
-      display: block;
-      color: var(--muted);
-      font-size: 0.85rem;
-    }
-    .ghost-btn {
-      background: rgba(140, 122, 230, 0.12);
-      color: var(--accent-strong);
+    #conversation-list {
+      flex: 1;
+      overflow-y: auto;
       border-radius: 18px;
-      padding: 0.45rem 0.85rem;
-      font-size: 0.85rem;
-      border: none;
+      background: rgba(255,255,255,0.85);
+      box-shadow: inset 0 0 0 1px rgba(140,122,230,0.12);
+      padding: 1rem;
+    }
+    .conversation-item {
+      border-radius: 14px;
+      padding: 0.75rem 1rem;
+      margin-bottom: 0.5rem;
       cursor: pointer;
       transition: background 0.2s ease;
     }
-    .ghost-btn:hover {
-      background: rgba(140, 122, 230, 0.18);
+    .conversation-item.active,
+    .conversation-item:hover {
+      background: rgba(140,122,230,0.12);
     }
-    #new-convo {
-      width: 100%;
-      padding: 0.85rem 1rem;
-      border-radius: 18px;
-      font-size: 1rem;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      gap: 0.5rem;
-    }
-    .conversation-list {
+    #main {
       flex: 1;
-      overflow-y: auto;
-      margin: 0;
-      padding: 0;
-      list-style: none;
       display: flex;
       flex-direction: column;
-      gap: 0.5rem;
-      scrollbar-width: thin;
-    }
-    .conversation-item {
-      background: rgba(255, 255, 255, 0.92);
-      border: 1px solid transparent;
-      border-radius: 18px;
-      padding: 0.9rem 1rem;
-      display: flex;
-      align-items: center;
-      gap: 0.8rem;
-      cursor: pointer;
-      transition: border-color 0.2s ease, transform 0.15s ease;
-      position: relative;
-    }
-    .conversation-item.active {
-      border-color: rgba(92, 74, 191, 0.25);
-      box-shadow: 0 16px 32px rgba(83, 64, 160, 0.12);
-      transform: translateY(-1px);
-    }
-    .conversation-meta {
-      flex: 1;
-    }
-    .conversation-meta strong {
-      display: block;
-      font-size: 0.95rem;
-      margin-bottom: 0.25rem;
-      color: var(--text);
-      overflow: hidden;
-      text-overflow: ellipsis;
-      white-space: nowrap;
-    }
-    .conversation-meta span {
-      display: block;
-      color: var(--muted);
-      font-size: 0.75rem;
-    }
-    .conversation-actions {
-      display: flex;
-      gap: 0.35rem;
-    }
-    .icon-btn {
-      border: none;
-      background: rgba(255, 255, 255, 0.8);
-      border-radius: 12px;
-      width: 34px;
-      height: 34px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      cursor: pointer;
-      color: var(--muted);
-      box-shadow: 0 6px 16px rgba(76, 55, 180, 0.15);
-      transition: transform 0.2s ease;
-    }
-    .icon-btn:hover {
-      transform: translateY(-1px);
-      color: var(--accent-strong);
-    }
-    .sidebar__footer {
-      display: flex;
-      flex-direction: column;
-      gap: 0.75rem;
-    }
-    .sidebar__footer button {
-      width: 100%;
-      padding: 0.65rem 1rem;
-      font-size: 0.95rem;
-      border-radius: 16px;
-      background: rgba(255, 255, 255, 0.9);
-      border: 1px solid rgba(140, 122, 230, 0.18);
-      color: var(--accent-strong);
-      box-shadow: none;
-    }
-    .sidebar__footer-meta {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      font-size: 0.8rem;
-      color: var(--muted);
-    }
-    .sidebar__footer-meta button {
-      width: auto;
-      padding: 0.35rem 0.85rem;
-      border-radius: 12px;
-    }
-    .main {
-      display: flex;
-      flex-direction: column;
-      background: radial-gradient(circle at top right, rgba(255,255,255,0.85), rgba(248,244,255,0.92) 55%, rgba(255,248,240,0.95));
-      padding: 1.75rem 2rem;
-      overflow: hidden;
-      gap: 1.5rem;
-    }
-    .topbar {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
       gap: 1rem;
     }
-    #menu-toggle {
-      display: none;
-    }
-    .topbar-info {
-      display: flex;
-      flex-direction: column;
-      gap: 0.3rem;
-    }
-    .topbar-info h2 {
-      margin: 0;
-      font-size: 1.4rem;
-    }
-    .topbar-info span {
-      color: var(--muted);
-      font-size: 0.85rem;
-    }
-    .model-controls {
-      display: flex;
-      align-items: center;
-      gap: 0.75rem;
-    }
-    #models-select {
-      min-width: 200px;
-      border-radius: 16px;
-      padding: 0.55rem 0.85rem;
-      background: rgba(255,255,255,0.9);
-    }
-    #status-indicator {
-      border-radius: 999px;
-      padding: 0.35rem 0.85rem;
-      font-size: 0.85rem;
-    }
-    #status-indicator.idle {
-      background: rgba(39, 174, 96, 0.12);
-      color: #1e8449;
-    }
-    #status-indicator.busy {
-      background: rgba(92, 74, 191, 0.15);
-      color: var(--accent-strong);
-    }
-    #status-indicator.error {
-      background: rgba(231, 76, 60, 0.15);
-      color: #c0392b;
-    }
-    .chat-window {
+    #chat-window {
       flex: 1;
       overflow-y: auto;
-      background: rgba(255, 255, 255, 0.9);
-      border-radius: 28px;
-      padding: 2rem;
-      border: 1px solid rgba(140, 122, 230, 0.12);
-      box-shadow: 0 24px 60px rgba(83,64,160,0.18);
-      position: relative;
-    }
-    .empty-state {
-      position: absolute;
-      inset: 0;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      gap: 0.75rem;
-      color: var(--muted);
-      pointer-events: none;
-      text-align: center;
+      padding: 1.5rem;
+      border-radius: 24px;
+      background: rgba(255,255,255,0.92);
+      border: 1px solid rgba(140,122,230,0.1);
+      box-shadow: 0 20px 45px rgba(83, 64, 160, 0.18);
     }
     .message-row {
       display: flex;
       margin-bottom: 1.5rem;
     }
     .message-row.user { justify-content: flex-end; }
-    .bubble {
-      max-width: min(70%, 720px);
-      padding: 1.05rem 1.3rem;
-      border-radius: 26px;
-      backdrop-filter: blur(6px);
-      box-shadow: 0 18px 45px rgba(76, 55, 180, 0.15);
-      line-height: 1.65;
+    .message-bubble {
+      max-width: 70%;
+      padding: 1rem 1.25rem;
+      border-radius: 22px;
+      box-shadow: 0 10px 30px rgba(83,64,160,0.12);
+      background: linear-gradient(135deg, rgba(255,255,255,0.95), rgba(244, 239, 255, 0.95));
     }
-    .message-row.user .bubble {
-      background: linear-gradient(145deg, rgba(92,74,191,0.18), rgba(76, 55, 180, 0.28));
-      color: #211b44;
+    .message-row.user .message-bubble {
+      background: linear-gradient(135deg, rgba(140,122,230,0.15), rgba(92,74,191,0.25));
+      color: var(--text);
     }
-    .message-row.assistant .bubble {
-      background: linear-gradient(145deg, rgba(255,255,255,0.95), rgba(255,248,235,0.95));
+    .message-row.assistant .message-bubble {
+      background: linear-gradient(135deg, rgba(255,255,255,0.95), rgba(255,246,230,0.92));
     }
-    .bubble pre {
-      background: rgba(18, 18, 36, 0.9);
+    .message-bubble pre {
+      background: rgba(30,30,30,0.9);
       color: #f8f8f2;
-      padding: 0.9rem;
-      border-radius: 14px;
+      padding: 0.75rem;
+      border-radius: 12px;
       overflow-x: auto;
     }
-    .bubble img {
-      margin-top: 0.75rem;
-      border-radius: 18px;
-      max-width: min(360px, 100%);
-      box-shadow: 0 14px 30px rgba(76,55,180,0.18);
-    }
-    .composer {
-      background: rgba(255,255,255,0.9);
-      border-radius: 26px;
+    #composer {
+      background: rgba(255,255,255,0.95);
+      border-radius: 24px;
       padding: 1.5rem;
       border: 1px solid rgba(140,122,230,0.12);
-      box-shadow: 0 18px 45px rgba(76,55,180,0.15);
-      display: flex;
-      flex-direction: column;
-      gap: 1rem;
+      box-shadow: 0 16px 45px rgba(83, 64, 160, 0.15);
     }
-    #message-input {
-      min-height: 120px;
+    #composer textarea {
       resize: vertical;
+      min-height: 100px;
+      margin-bottom: 1rem;
     }
-    .composer-toolbar {
+    #composer-actions {
       display: flex;
-      flex-wrap: wrap;
-      gap: 0.75rem;
       align-items: center;
-      justify-content: space-between;
+      gap: 0.75rem;
+      flex-wrap: wrap;
     }
-    .composer-actions {
+    #image-preview {
       display: flex;
       gap: 0.5rem;
-      align-items: center;
-    }
-    .tag-input {
-      background: rgba(140, 122, 230, 0.12);
-      color: var(--accent-strong);
-      border-radius: 18px;
-      padding: 0.45rem 0.9rem;
-      cursor: pointer;
-      font-size: 0.9rem;
-      display: inline-flex;
-      align-items: center;
-      gap: 0.35rem;
-    }
-    .tag-input input { display: none; }
-    .preview-list {
-      display: flex;
-      gap: 0.65rem;
       flex-wrap: wrap;
+      margin-bottom: 0.75rem;
     }
-    .preview-list img {
-      width: 72px;
-      height: 72px;
+    #image-preview img {
+      width: 64px;
+      height: 64px;
       object-fit: cover;
+      border-radius: 12px;
+      box-shadow: 0 6px 12px rgba(83,64,160,0.18);
+    }
+    #models-select {
+      border-radius: 12px;
+      padding: 0.5rem;
+      min-width: 180px;
+    }
+    .system-banner {
+      padding: 0.75rem 1rem;
       border-radius: 16px;
-      box-shadow: 0 12px 24px rgba(83, 64, 160, 0.18);
+      background: rgba(92,74,191,0.12);
+      color: var(--muted);
+      font-size: 0.9rem;
+      margin-bottom: 1rem;
     }
-    @media (max-width: 1120px) {
+    @media (max-width: 960px) {
       body {
-        grid-template-columns: 1fr;
-      }
-      .sidebar {
-        position: fixed;
-        inset: 0 auto 0 0;
-        width: min(86vw, 320px);
-        transform: translateX(-110%);
-        transition: transform 0.25s ease;
-        z-index: 30;
-      }
-      #menu-close {
-        display: flex;
-      }
-      #menu-toggle {
-        display: flex;
-      }
-      body.sidebar-open .sidebar {
-        transform: translateX(0);
-      }
-      .sidebar::after {
-        content: '';
-        position: absolute;
-        inset: 0;
-        border-radius: 0 32px 32px 0;
-        pointer-events: none;
-        box-shadow: 32px 0 60px rgba(33, 24, 72, 0.25);
-      }
-      .main {
-        padding: 1.25rem;
-      }
-      .topbar {
-        align-items: flex-start;
         flex-direction: column;
       }
-      .model-controls {
+      #sidebar {
         width: 100%;
-        justify-content: space-between;
+        order: 2;
       }
-      #models-select {
-        flex: 1;
+      #main {
+        order: 1;
       }
-      .chat-window {
-        padding: 1.5rem 1.25rem;
-      }
-    }
-    @media (max-width: 720px) {
-      .composer-toolbar {
-        flex-direction: column;
-        align-items: stretch;
-      }
-      .composer-actions {
-        width: 100%;
-        justify-content: space-between;
-      }
-      #send-btn {
-        flex: 1;
+      .message-bubble {
+        max-width: 100%;
       }
     }
   </style>
 </head>
 <body>
-  <aside class="sidebar" id="sidebar">
-    <div class="sidebar__brand">
-      <div class="brand-mark">
-        <div class="brand-icon">MI</div>
-        <div class="brand-text">
-          <h1>Mika AI Station</h1>
-          <span>newapi · Aurora 双账本</span>
-        </div>
-      </div>
-      <button class="icon-btn" id="menu-close" title="收起">✕</button>
+  <aside id="sidebar">
+    <div class="card" style="padding:1.25rem;">
+      <h2 style="margin:0 0 0.5rem 0;">会话</h2>
+      <button id="new-convo">+ 新建会话</button>
     </div>
-    <button id="new-convo">＋ 新建对话</button>
-    <ul id="conversation-list" class="conversation-list"></ul>
-    <div class="sidebar__footer">
-      <button id="export-btn">导出所有会话</button>
-      <button id="clear-btn">清空全部记录</button>
-      <div class="sidebar__footer-meta">
-        <span>Aurora 登录中</span>
-        <button class="ghost-btn" id="logout">退出</button>
+    <div id="conversation-list"></div>
+    <div class="card" style="padding:1.25rem;">
+      <div style="display:flex; justify-content:space-between; align-items:center;">
+        <span class="tag">Aurora OAuth</span>
+        <button id="logout" style="padding:0.35rem 0.75rem; font-size:0.9rem;">退出登录</button>
       </div>
+      <p style="margin-top:0.75rem; font-size:0.9rem; color:var(--muted);">积分不足会自动禁止继续对话，请在 Aurora 平台补充积分。</p>
     </div>
   </aside>
-  <main class="main">
-    <header class="topbar">
-      <div style="display:flex; align-items:center; gap:0.75rem;">
-        <button class="icon-btn" id="menu-toggle" title="展开会话">☰</button>
-        <div class="topbar-info">
-          <h2 id="conversation-title">开始一个新的灵感对话</h2>
-          <span>在这里与 Mika 交流，消息与账本安全保存在云端</span>
-        </div>
-      </div>
-      <div class="model-controls">
+  <main id="main">
+    <div class="system-banner">
+      Mika AI Dialogue Station · 由 newapi 驱动 · Aurora 双账本计费保护中
+    </div>
+    <section id="chat-window"></section>
+    <section id="composer">
+      <div style="display:flex; gap:0.75rem; align-items:center; margin-bottom:0.75rem;">
         <select id="models-select"></select>
-        <button class="ghost-btn" id="refresh-models">刷新模型</button>
-        <span id="status-indicator" class="tag idle">空闲</span>
+        <span id="status-indicator" class="tag">空闲</span>
       </div>
-    </header>
-    <section id="chat-window" class="chat-window">
-      <div id="empty-state" class="empty-state">
-        <div class="brand-icon" style="width:56px;height:56px;font-size:1.4rem;">✨</div>
-        <h3 style="margin:0;">开启灵感，提出第一个问题吧</h3>
-        <p>所有对话都会被安全存储，可随时切换和继续。</p>
-      </div>
-    </section>
-    <section class="composer" id="composer">
-      <div class="preview-list" id="image-preview"></div>
-      <textarea id="message-input" placeholder="向 Mika 描述你的想法，Shift+Enter 换行"></textarea>
-      <div class="composer-toolbar">
-        <div class="composer-actions">
-          <label class="tag-input">
-            📎 上传图片
-            <input type="file" id="image-upload" accept="image/*" multiple />
-          </label>
-          <button class="ghost-btn" type="button" id="voice-btn">🎤 语音输入</button>
-        </div>
-        <div class="composer-actions">
-          <button class="ghost-btn" type="button" id="stop-btn">停止生成</button>
-          <button id="send-btn" type="button">发送</button>
-        </div>
+      <div id="image-preview"></div>
+      <textarea id="message-input" placeholder="向 Mika 提问，支持粘贴代码、公式或图片说明"></textarea>
+      <div id="composer-actions">
+        <label class="tag" style="cursor:pointer;">
+          上传图片
+          <input type="file" id="image-upload" accept="image/*" multiple hidden />
+        </label>
+        <button id="voice-btn" type="button">🎤 语音输入</button>
+        <button id="send-btn" type="button">发送</button>
       </div>
     </section>
   </main>
@@ -482,179 +189,125 @@
       }
     });
 
-    const body = document.body;
-    const sidebar = document.getElementById('sidebar');
-    const menuToggle = document.getElementById('menu-toggle');
-    const menuClose = document.getElementById('menu-close');
     const conversationListEl = document.getElementById('conversation-list');
     const chatWindow = document.getElementById('chat-window');
-    const emptyState = document.getElementById('empty-state');
     const sendBtn = document.getElementById('send-btn');
-    const stopBtn = document.getElementById('stop-btn');
     const messageInput = document.getElementById('message-input');
     const imageUpload = document.getElementById('image-upload');
     const imagePreview = document.getElementById('image-preview');
     const newConvoBtn = document.getElementById('new-convo');
     const logoutBtn = document.getElementById('logout');
-    const exportBtn = document.getElementById('export-btn');
-    const clearBtn = document.getElementById('clear-btn');
-    const refreshModelsBtn = document.getElementById('refresh-models');
     const modelsSelect = document.getElementById('models-select');
     const statusIndicator = document.getElementById('status-indicator');
     const voiceBtn = document.getElementById('voice-btn');
-    const titleEl = document.getElementById('conversation-title');
 
     let conversations = [];
     let activeConversationId = null;
     let images = [];
     let currentStream = null;
-    let streamingAssistantText = '';
 
-    function setSidebarOpen(open) {
-      if (open) {
-        body.classList.add('sidebar-open');
-      } else {
-        body.classList.remove('sidebar-open');
-      }
-    }
-
-    menuToggle.addEventListener('click', () => setSidebarOpen(true));
-    menuClose.addEventListener('click', () => setSidebarOpen(false));
-
-    window.matchMedia('(min-width: 1121px)').addEventListener('change', (event) => {
-      if (event.matches) {
-        setSidebarOpen(false);
-      }
-    });
-
-    function updateStatus(text, state = 'idle') {
-      statusIndicator.textContent = text;
-      statusIndicator.classList.remove('idle', 'busy', 'error');
-      statusIndicator.classList.add(state);
-    }
-
-    function renderEmptyState(show) {
-      emptyState.style.display = show ? 'flex' : 'none';
-    }
-
-    function renderConversations() {
-      conversationListEl.innerHTML = '';
-      if (!conversations.length) {
-        const placeholder = document.createElement('div');
-        placeholder.className = 'tag';
-        placeholder.style.alignSelf = 'center';
-        placeholder.style.marginTop = '2rem';
-        placeholder.textContent = '暂无会话，开始一次新对话吧';
-        conversationListEl.appendChild(placeholder);
-        return;
-      }
-      conversations.forEach((c) => {
-        const item = document.createElement('li');
-        item.className = 'conversation-item' + (c.id === activeConversationId ? ' active' : '');
-        const icon = document.createElement('div');
-        icon.className = 'brand-icon';
-        icon.style.width = '42px';
-        icon.style.height = '42px';
-        icon.style.fontSize = '1.1rem';
-        icon.textContent = '💬';
-        const meta = document.createElement('div');
-        meta.className = 'conversation-meta';
-        const title = c.title || '未命名会话';
-        meta.innerHTML = `<strong title="${title}">${title}</strong><span>${new Date(c.updated_at).toLocaleString()}</span>`;
-        const actions = document.createElement('div');
-        actions.className = 'conversation-actions';
-        const deleteBtn = document.createElement('button');
-        deleteBtn.className = 'icon-btn';
-        deleteBtn.innerHTML = '🗑';
-        deleteBtn.title = '删除';
-        deleteBtn.addEventListener('click', async (event) => {
-          event.stopPropagation();
-          if (!confirm('确定删除该会话？该操作不可恢复。')) return;
-          await fetch(`/api/conversations/${c.id}`, { method: 'DELETE' });
-          if (activeConversationId === c.id) {
-            activeConversationId = null;
-          }
-          await loadConversations(true);
-        });
-        actions.appendChild(deleteBtn);
-        item.appendChild(icon);
-        item.appendChild(meta);
-        item.appendChild(actions);
-        item.addEventListener('click', () => openConversation(c.id));
-        conversationListEl.appendChild(item);
-      });
-    }
-
-    async function loadConversations(keepActive = false) {
+    async function loadConversations() {
       const res = await fetch('/api/conversations');
-      if (res.status === 401) {
+      if (!res.ok) {
         window.location.href = '/auth/login';
         return;
       }
       const data = await res.json();
       conversations = data.data || [];
-      if (activeConversationId && !conversations.some((c) => c.id === activeConversationId)) {
-        activeConversationId = null;
-      }
-      if (!keepActive || !activeConversationId) {
-        activeConversationId = conversations[0]?.id || null;
-      }
       renderConversations();
-      if (activeConversationId) {
-        await openConversation(activeConversationId, { scroll: true });
-      } else {
+      if (conversations.length && !activeConversationId) {
+        openConversation(conversations[0].id);
+      }
+    }
+
+    function renderConversations() {
+      conversationListEl.innerHTML = '';
+      conversations.forEach((c) => {
+        const div = document.createElement('div');
+        div.className = 'conversation-item' + (c.id === activeConversationId ? ' active' : '');
+        div.innerHTML = `<strong>${c.title || '未命名会话'}</strong><br/><small style="color:var(--muted);">${new Date(c.updated_at).toLocaleString()}</small>`;
+        div.addEventListener('click', () => openConversation(c.id));
+        conversationListEl.appendChild(div);
+      });
+    }
+
+    async function openConversation(id) {
+      activeConversationId = id;
+      renderConversations();
+      chatWindow.innerHTML = '<div class="tag">加载历史中...</div>';
+      const res = await fetch(`/api/conversations/${id}`);
+      const data = await res.json();
+      if (data.messages) {
         chatWindow.innerHTML = '';
-        renderEmptyState(true);
-        titleEl.textContent = '开始一个新的灵感对话';
+        data.messages.forEach(renderMessage);
+        scrollToBottom(true);
       }
     }
 
     function renderMessage(msg) {
-      const content = typeof msg.content_json === 'string' ? JSON.parse(msg.content_json) : msg.content_json;
+      const content = JSON.parse(msg.content_json);
       const row = document.createElement('div');
       row.className = 'message-row ' + msg.role;
       const bubble = document.createElement('div');
-      bubble.className = 'bubble';
-      const textHtml = content && content.text ? marked.parse(content.text) : '';
-      bubble.innerHTML = textHtml;
-      if (Array.isArray(content?.images)) {
+      bubble.className = 'message-bubble';
+      const html = marked.parse(content.text || '');
+      bubble.innerHTML = html;
+      if (Array.isArray(content.images)) {
         content.images.forEach((url) => {
           const img = document.createElement('img');
           img.src = url;
+          img.style.maxWidth = '280px';
+          img.style.display = 'block';
+          img.style.marginTop = '0.75rem';
+          img.style.borderRadius = '14px';
           bubble.appendChild(img);
         });
       }
       row.appendChild(bubble);
       chatWindow.appendChild(row);
-      return row;
     }
 
-    async function openConversation(id, { scroll = false } = {}) {
-      activeConversationId = id;
-      renderConversations();
-      updateStatus('加载历史', 'busy');
-      chatWindow.innerHTML = '';
-      renderEmptyState(false);
-      const res = await fetch(`/api/conversations/${id}`);
-      if (!res.ok) {
-        updateStatus('加载失败', 'error');
-        renderEmptyState(true);
+    function appendStreamingAssistant(textChunk) {
+      let last = chatWindow.lastElementChild;
+      if (!last || !last.classList.contains('assistant-stream')) {
+        last = document.createElement('div');
+        last.className = 'message-row assistant assistant-stream';
+        const bubble = document.createElement('div');
+        bubble.className = 'message-bubble';
+        bubble.innerHTML = '';
+        last.appendChild(bubble);
+        chatWindow.appendChild(last);
+      }
+      const bubble = last.querySelector('.message-bubble');
+      bubble.innerHTML = marked.parse(textChunk);
+    }
+
+    function scrollToBottom(force) {
+      if (force) {
+        chatWindow.scrollTop = chatWindow.scrollHeight;
         return;
       }
-      const data = await res.json();
-      const conversation = data.conversation;
-      const messages = data.messages || [];
-      titleEl.textContent = conversation.title || '未命名会话';
-      if (!messages.length) {
-        renderEmptyState(true);
-      } else {
-        messages.forEach(renderMessage);
-        if (scroll) {
-          chatWindow.scrollTop = chatWindow.scrollHeight;
-        }
+      const threshold = 80;
+      const nearBottom = chatWindow.scrollHeight - chatWindow.scrollTop - chatWindow.clientHeight < threshold;
+      if (nearBottom) {
+        chatWindow.scrollTop = chatWindow.scrollHeight;
       }
-      updateStatus('空闲', 'idle');
-      setSidebarOpen(false);
+    }
+
+    async function loadModels() {
+      const res = await fetch('/api/models');
+      if (!res.ok) return;
+      const data = await res.json();
+      modelsSelect.innerHTML = '';
+      (data.data || []).forEach((m) => {
+        const option = document.createElement('option');
+        option.value = m.id;
+        option.textContent = m.name;
+        if (m.id === data.default_model) {
+          option.selected = true;
+        }
+        modelsSelect.appendChild(option);
+      });
     }
 
     async function createConversation() {
@@ -662,232 +315,38 @@
       const data = await res.json();
       if (data.conversation) {
         conversations.unshift(data.conversation);
-        activeConversationId = data.conversation.id;
-        renderConversations();
-        renderEmptyState(true);
-        titleEl.textContent = '新的会话';
+        await openConversation(data.conversation.id);
       }
     }
 
-    newConvoBtn.addEventListener('click', async () => {
-      await createConversation();
-    });
+    newConvoBtn.addEventListener('click', createConversation);
 
     logoutBtn.addEventListener('click', async () => {
       await fetch('/auth/logout', { method: 'POST' });
       window.location.href = '/auth/login';
     });
 
-    exportBtn.addEventListener('click', async () => {
-      const res = await fetch('/api/conversations/export');
-      if (!res.ok) {
-        alert('导出失败');
-        return;
-      }
-      const blob = await res.blob();
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = 'mika-conversations.json';
-      a.click();
-      URL.revokeObjectURL(url);
-    });
-
-    clearBtn.addEventListener('click', async () => {
-      if (!confirm('确定清空所有会话吗？此操作不可恢复。')) return;
-      await fetch('/api/conversations', { method: 'DELETE' });
-      activeConversationId = null;
-      await loadConversations();
-    });
-
-    async function loadModels() {
-      modelsSelect.disabled = true;
-      modelsSelect.innerHTML = '<option>加载模型列表...</option>';
-      const res = await fetch('/api/models');
-      if (!res.ok) {
-        modelsSelect.innerHTML = '<option value="">请先完成模型配置</option>';
-        return;
-      }
-      const data = await res.json();
-      modelsSelect.innerHTML = '';
-      const models = data.data || [];
-      if (!models.length) {
-        modelsSelect.innerHTML = '<option value="">未启用任何模型</option>';
-        return;
-      }
-      models.forEach((m, index) => {
-        const option = document.createElement('option');
-        option.value = m.id;
-        option.textContent = m.name || m.id;
-        if ((data.default_model && m.id === data.default_model) || (!data.default_model && index === 0)) {
-          option.selected = true;
-        }
-        modelsSelect.appendChild(option);
-      });
-      modelsSelect.disabled = false;
-    }
-
-    refreshModelsBtn.addEventListener('click', loadModels);
-
-    function appendStreamingAssistant(text) {
-      let streamingRow = chatWindow.querySelector('.message-row.assistant.streaming');
-      if (!streamingRow) {
-        streamingRow = document.createElement('div');
-        streamingRow.className = 'message-row assistant streaming';
-        const bubble = document.createElement('div');
-        bubble.className = 'bubble';
-        streamingRow.appendChild(bubble);
-        chatWindow.appendChild(streamingRow);
-      }
-      const bubble = streamingRow.querySelector('.bubble');
-      bubble.innerHTML = marked.parse(text || '');
-      chatWindow.scrollTop = chatWindow.scrollHeight;
-    }
-
-    function resetStreamingState() {
-      streamingAssistantText = '';
-      const streamingRow = chatWindow.querySelector('.message-row.assistant.streaming');
-      if (streamingRow) {
-        streamingRow.classList.remove('streaming');
-      }
-    }
-
-    async function sendMessage() {
-      const text = messageInput.value.trim();
-      if (!text) return;
-      if (!activeConversationId) {
-        await createConversation();
-      }
-      if (!activeConversationId) return;
-
-      if (currentStream) {
-        currentStream.abort();
-      }
-
-      if (!modelsSelect.value) {
-        alert('请先在后台启用模型并刷新列表');
-        return;
-      }
-
-      const payload = {
-        conversation_id: activeConversationId,
-        model: modelsSelect.value,
-        message: { text, images },
-      };
-
-      const localMessage = {
-        role: 'user',
-        content_json: JSON.stringify({ text, images }),
-      };
-      renderEmptyState(false);
-      renderMessage(localMessage);
-      chatWindow.scrollTop = chatWindow.scrollHeight;
-
-      messageInput.value = '';
-      images = [];
-      imagePreview.innerHTML = '';
-      updateStatus('生成中...', 'busy');
-
-      const controller = new AbortController();
-      currentStream = controller;
-      let res;
-      try {
-        res = await fetch('/api/chat/stream', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(payload),
-          signal: controller.signal,
-        });
-      } catch (error) {
-        updateStatus('已停止', 'error');
-        currentStream = null;
-        await loadConversations(true);
-        setTimeout(() => updateStatus('空闲', 'idle'), 800);
-        return;
-      }
-
-      if (!res.ok) {
-        updateStatus('错误 ' + res.status, 'error');
-        currentStream = null;
-        return;
-      }
-
-      const reader = res.body.getReader();
-      const decoder = new TextDecoder('utf-8');
-      let buffer = '';
-      streamingAssistantText = '';
-
-      while (true) {
-        const { done, value } = await reader.read();
-        if (done) break;
-        buffer += decoder.decode(value, { stream: true });
-        const parts = buffer.split('\n\n');
-        buffer = parts.pop();
-        for (const part of parts) {
-          if (!part.startsWith('data:')) continue;
-          const dataStr = part.replace('data: ', '').trim();
-          if (dataStr === '[DONE]') {
-            resetStreamingState();
-            updateStatus('空闲', 'idle');
-            currentStream = null;
-            await loadConversations(true);
-            return;
-          }
-          try {
-            const json = JSON.parse(dataStr);
-            const delta = json.choices?.[0]?.delta;
-            if (delta?.content) {
-              const segments = Array.isArray(delta.content) ? delta.content : [{ type: 'text', text: delta.content }];
-              segments.forEach((seg) => {
-                if (seg.type === 'text') {
-                  streamingAssistantText += seg.text;
-                  appendStreamingAssistant(streamingAssistantText);
-                }
-              });
-            }
-          } catch (err) {
-            console.warn('stream parse error', err);
-          }
-        }
-      }
-      resetStreamingState();
-      updateStatus('空闲', 'idle');
-      currentStream = null;
-      await loadConversations(true);
-    }
-
-    sendBtn.addEventListener('click', sendMessage);
-    stopBtn.addEventListener('click', () => {
-      if (currentStream) {
-        currentStream.abort();
-        currentStream = null;
-        updateStatus('已停止', 'error');
-        setTimeout(() => updateStatus('空闲', 'idle'), 800);
-        loadConversations(true);
-      }
-    });
-    messageInput.addEventListener('keydown', (event) => {
-      if (event.key === 'Enter' && !event.shiftKey) {
-        event.preventDefault();
-        sendMessage();
-      }
-    });
-
     voiceBtn.addEventListener('click', () => {
-      const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
-      if (!SpeechRecognition) {
-        alert('当前浏览器暂不支持语音输入');
+      if (!('webkitSpeechRecognition' in window) && !('SpeechRecognition' in window)) {
+        alert('当前浏览器不支持语音识别');
         return;
       }
+      const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
       const recognition = new SpeechRecognition();
       recognition.lang = 'zh-CN';
-      recognition.onstart = () => updateStatus('正在聆听...', 'busy');
       recognition.onresult = (event) => {
         const transcript = event.results[0][0].transcript;
         messageInput.value += transcript;
       };
-      recognition.onerror = () => updateStatus('语音失败', 'error');
-      recognition.onend = () => updateStatus('空闲', 'idle');
+      recognition.onerror = () => {
+        statusIndicator.textContent = '语音失败';
+      };
+      recognition.onstart = () => {
+        statusIndicator.textContent = '正在聆听...';
+      };
+      recognition.onend = () => {
+        statusIndicator.textContent = '空闲';
+      };
       recognition.start();
     });
 
@@ -896,8 +355,8 @@
       imagePreview.innerHTML = '';
       Array.from(imageUpload.files).slice(0, 4).forEach((file) => {
         const reader = new FileReader();
-        reader.onload = (event) => {
-          const url = event.target.result;
+        reader.onload = (e) => {
+          const url = e.target.result;
           images.push(url);
           const img = document.createElement('img');
           img.src = url;
@@ -907,8 +366,97 @@
       });
     });
 
-    loadModels();
+    async function sendMessage() {
+      if (!messageInput.value.trim()) return;
+      if (!activeConversationId) {
+        await createConversation();
+      }
+      if (currentStream) {
+        currentStream.abort();
+      }
+      const payload = {
+        conversation_id: activeConversationId,
+        model: modelsSelect.value,
+        message: { text: messageInput.value.trim(), images }
+      };
+      const localMessage = {
+        role: 'user',
+        content_json: JSON.stringify({ text: payload.message.text, images })
+      };
+      renderMessage(localMessage);
+      scrollToBottom(true);
+      messageInput.value = '';
+      images = [];
+      imagePreview.innerHTML = '';
+      statusIndicator.textContent = '生成中...';
+      statusIndicator.classList.add('tag');
+
+      const controller = new AbortController();
+      currentStream = controller;
+      const res = await fetch('/api/chat/stream', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+        signal: controller.signal,
+      });
+      if (!res.ok) {
+        statusIndicator.textContent = '错误:' + res.status;
+        return;
+      }
+      const reader = res.body.getReader();
+      const decoder = new TextDecoder('utf-8');
+      let buffer = '';
+      let assistantAccum = '';
+      while (true) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        buffer += decoder.decode(value, { stream: true });
+        const parts = buffer.split('\n\n');
+        buffer = parts.pop();
+        for (const part of parts) {
+          if (!part.startsWith('data:')) continue;
+          const data = part.replace('data: ', '').trim();
+          if (data === '[DONE]') {
+            statusIndicator.textContent = '空闲';
+            currentStream = null;
+            await loadConversations();
+            await openConversation(activeConversationId);
+            return;
+          }
+          try {
+            const json = JSON.parse(data);
+            const delta = json.choices?.[0]?.delta;
+            if (delta?.content) {
+              const segments = Array.isArray(delta.content) ? delta.content : [{ type: 'text', text: delta.content }];
+              segments.forEach((seg) => {
+                if (seg.type === 'text') {
+                  assistantAccum += seg.text;
+                  appendStreamingAssistant(assistantAccum);
+                  scrollToBottom();
+                }
+              });
+            }
+          } catch (err) {
+            console.warn('stream decode', err);
+          }
+        }
+      }
+      statusIndicator.textContent = '空闲';
+      currentStream = null;
+      await loadConversations();
+      await openConversation(activeConversationId);
+    }
+
+    sendBtn.addEventListener('click', sendMessage);
+    messageInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' && !e.shiftKey) {
+        e.preventDefault();
+        sendMessage();
+      }
+    });
+
     loadConversations();
+    loadModels();
   </script>
 </body>
 </html>

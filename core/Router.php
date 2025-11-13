@@ -18,6 +18,8 @@ class Router
             }
         } else {
             $route = self::mapPathToRoute($path) ?? 'home';
+        if (!$route) {
+            $route = self::mapPathToRoute($path);
         }
 
         switch ($route) {
@@ -149,6 +151,9 @@ class Router
         ];
 
         return $map[$path] ?? null;
+            default => null,
+            default => 'home',
+        };
     }
 
     private static function servePublic(string $path): void

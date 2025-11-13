@@ -24,28 +24,7 @@ function updateConversationTitle(id, userId, title) {
 }
 
 function deleteConversation(id, userId) {
-  db.prepare('DELETE FROM messages WHERE conversation_id = ?').run(id);
   db.prepare('DELETE FROM conversations WHERE id = ? AND user_id = ?').run(id, userId);
-}
-
-function deleteAllConversations(userId) {
-  const ids = db.prepare('SELECT id FROM conversations WHERE user_id = ?').all(userId);
-  const stmtMessages = db.prepare('DELETE FROM messages WHERE conversation_id = ?');
-  db.transaction(() => {
-    ids.forEach(({ id }) => {
-      stmtMessages.run(id);
-    });
-    db.prepare('DELETE FROM conversations WHERE user_id = ?').run(userId);
-  })();
-}
-
-function exportConversations(userId) {
-  const conversations = db.prepare('SELECT * FROM conversations WHERE user_id = ? ORDER BY created_at ASC').all(userId);
-  const stmtMessages = db.prepare(`SELECT * FROM messages WHERE conversation_id = ? ORDER BY created_at ASC`);
-  return conversations.map((conversation) => ({
-    ...conversation,
-    messages: stmtMessages.all(conversation.id),
-  }));
 }
 
 function addMessage(conversationId, role, content) {
@@ -71,8 +50,6 @@ export default {
   listConversations,
   updateConversationTitle,
   deleteConversation,
-  deleteAllConversations,
-  exportConversations,
   addMessage,
   listMessages,
 };
