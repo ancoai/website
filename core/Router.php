@@ -10,6 +10,14 @@ class Router
         }
 
         $route = $_GET['route'] ?? null;
+        if ($route !== null) {
+            $route = trim((string)$route, '/');
+            $route = rawurldecode($route);
+            if ($route === '') {
+                $route = 'home';
+            }
+        } else {
+            $route = self::mapPathToRoute($path) ?? 'home';
         if (!$route) {
             $route = self::mapPathToRoute($path);
         }
@@ -109,6 +117,7 @@ class Router
         }
     }
 
+    private static function mapPathToRoute(string $path): ?string
     private static function mapPathToRoute(string $path): string
     {
         return match ($path) {
@@ -140,6 +149,7 @@ class Router
             '/.well-known/openid-configuration' => 'oauth2/discovery',
             '/jwks.json' => 'oauth2/jwks',
             '/api/service' => 'api/service',
+            default => null,
             default => 'home',
         };
     }

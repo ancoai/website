@@ -7,6 +7,9 @@
     RewriteCond %{REQUEST_FILENAME} -d
     RewriteRule ^ - [L]
 
+    RewriteRule ^(.*)$ index.php?route=$1 [QSA,L]
+</IfModule>
+
     # Route all other requests through index.php
     RewriteRule ^ index.php [L,QSA]
 </IfModule>
