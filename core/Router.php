@@ -18,6 +18,8 @@ class Router
             }
         } else {
             $route = self::mapPathToRoute($path) ?? 'home';
+        if (!$route) {
+            $route = self::mapPathToRoute($path);
         }
 
         switch ($route) {
@@ -116,6 +118,7 @@ class Router
     }
 
     private static function mapPathToRoute(string $path): ?string
+    private static function mapPathToRoute(string $path): string
     {
         return match ($path) {
             '/' => 'home',
@@ -147,6 +150,7 @@ class Router
             '/jwks.json' => 'oauth2/jwks',
             '/api/service' => 'api/service',
             default => null,
+            default => 'home',
         };
     }
 
