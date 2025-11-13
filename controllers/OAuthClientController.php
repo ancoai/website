@@ -21,6 +21,9 @@ class OAuthClientController extends BaseController
         $params = http_build_query([
             'client_id' => $config['client_id'],
             'redirect_uri' => $redirectUri,
+        $params = http_build_query([
+            'client_id' => $config['client_id'],
+            'redirect_uri' => $config['redirect_uri'],
             'state' => $state,
             'scope' => 'read:user user:email',
             'allow_signup' => 'true',
@@ -48,6 +51,7 @@ class OAuthClientController extends BaseController
         Session::remove('oauth_state_' . $provider);
         $redirectUri = $this->resolveRedirectUri($config['redirect_uri']);
         $tokenData = $this->fetchAccessToken($config, $code, $redirectUri);
+        $tokenData = $this->fetchAccessToken($config, $code);
         if (!$tokenData) {
             http_response_code(400);
             echo 'Failed to obtain token';
@@ -86,12 +90,14 @@ class OAuthClientController extends BaseController
     }
 
     private function fetchAccessToken(array $config, string $code, string $redirectUri): ?array
+    private function fetchAccessToken(array $config, string $code): ?array
     {
         $payload = [
             'client_id' => $config['client_id'],
             'client_secret' => $config['client_secret'],
             'code' => $code,
             'redirect_uri' => $redirectUri,
+            'redirect_uri' => $config['redirect_uri'],
         ];
         $ch = curl_init($config['token_url']);
         curl_setopt($ch, CURLOPT_POST, true);
@@ -102,6 +108,7 @@ class OAuthClientController extends BaseController
             'Content-Type: application/x-www-form-urlencoded',
             'User-Agent: AuroraCenter',
         ]);
+        curl_setopt($ch, CURLOPT_HTTPHEADER, ['Accept: application/json']);
         $response = curl_exec($ch);
         if ($response === false) {
             curl_close($ch);
