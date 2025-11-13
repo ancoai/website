@@ -118,6 +118,8 @@ class Router
     }
 
     private static function mapPathToRoute(string $path): ?string
+    {
+        $map = [
     private static function mapPathToRoute(string $path): string
     {
         return match ($path) {
@@ -149,6 +151,9 @@ class Router
             '/.well-known/openid-configuration' => 'oauth2/discovery',
             '/jwks.json' => 'oauth2/jwks',
             '/api/service' => 'api/service',
+        ];
+
+        return $map[$path] ?? null;
             default => null,
             default => 'home',
         };
