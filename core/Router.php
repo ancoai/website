@@ -120,9 +120,6 @@ class Router
     private static function mapPathToRoute(string $path): ?string
     {
         $map = [
-    private static function mapPathToRoute(string $path): string
-    {
-        return match ($path) {
             '/' => 'home',
             '/login' => 'login',
             '/register' => 'register',
