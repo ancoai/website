@@ -1,0 +1,45 @@
+External Integration Guide
+==========================
+
+This document explains how third-party sites can authenticate users through this platform and consume metered services via the unified billing API.
+
+1. Register the external client
+-------------------------------
+- Sign in as an administrator and open the **Admin → 外部客户端** page (`/admin/clients`).
+- Create or edit a client entry, specifying the `client_id`, `client_secret` (auto-generated if left blank), allowed `redirect_uri` values (semicolon-separated), optional `scopes`, and activation flags.
+- Share the generated `client_id`, `client_secret`, and approved redirect URI list with the partner system.
+
+2. Configure the service definition
+-----------------------------------
+- From **Admin → 服务管理** (`/admin/services`), create or update the service with its unique `service_key`, human-readable `name`, description, per-call `points_cost`, and activation state.
+- The `service_key` is what external callers must include in their `/api/service` requests.
+
+3. Complete the OAuth 2.0 authorization code flow
+-------------------------------------------------
+- Discovery (optional): fetch `/.well-known/openid-configuration` to retrieve endpoint metadata such as the authorization, token, userinfo, and JWKS URLs.
+- Authorization request: redirect the user to
+  `/oauth2/authorize?client_id=CLIENT_ID&redirect_uri=ENCODED_REDIRECT&response_type=code&scope=openid%20profile&state=RANDOM`.
+  The platform validates the redirect URI, requires the user to log in, and returns an authorization code.
+- Token exchange: send a POST request to `/oauth2/token` with `grant_type=authorization_code`, the received `code`, the same `redirect_uri`, and either HTTP Basic credentials or body parameters for `client_id` and `client_secret`.
+  A successful response includes `access_token`, `refresh_token`, `id_token`, `token_type`, and expiry information.
+
+4. Call the metered service endpoint
+------------------------------------
+- Invoke `POST /api/service` with headers:
+  * `Authorization: Bearer ACCESS_TOKEN`
+  * `X-Client-ID: CLIENT_ID`
+  * `Content-Type: application/json`
+- Example request body:
+  {
+    "service_key": "ai_generate",
+    "payload": {
+      "text": "Hello"
+    }
+  }
+- The platform verifies the token, client status, and service definition, attempts the point deduction, logs the call, and executes the service handler. A successful response contains the service result and the user's remaining point balance. Insufficient balance triggers an HTTP 402 response with the `insufficient_points` error.
+
+5. Maintain and revoke tokens
+-----------------------------
+- Refresh tokens: POST to `/oauth2/token` with `grant_type=refresh_token`, supplying the issued refresh token (and client credentials) to obtain a new access token without user interaction.
+- Logout: POST to `/oauth2/logout` with the access token in the `Authorization` header to invalidate the token and terminate the session for subsequent API calls.
+
