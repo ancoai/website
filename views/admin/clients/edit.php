@@ -9,8 +9,8 @@
         <label>Client ID
             <input type="text" name="client_id" value="<?= htmlspecialchars($client['client_id'] ?? '', ENT_QUOTES) ?>" required>
         </label>
-        <label>Client Secret
-            <input type="text" name="client_secret" value="<?= htmlspecialchars($client['client_secret'] ?? '', ENT_QUOTES) ?>" required>
+        <label>Client Secret <small>(留空自动生成)</small>
+            <input type="text" name="client_secret" value="<?= htmlspecialchars($client['client_secret'] ?? '', ENT_QUOTES) ?>" placeholder="留空则自动生成随机密钥">
         </label>
         <label>重定向 URI（多个以分号分隔）
             <input type="text" name="redirect_uri" value="<?= htmlspecialchars($client['redirect_uri'] ?? '', ENT_QUOTES) ?>" required>

@@ -1,87 +1,154 @@
-import bcrypt from 'bcryptjs';
+/**
+ * User Service
+ * Manages user accounts and authentication
+ */
 import db from '../db/client.js';
+import bcrypt from 'bcryptjs';
 
-function findById(id) {
-  return db.prepare('SELECT * FROM users WHERE id = ?').get(id);
+class UserService {
+    /**
+     * Find user by email
+     */
+    findByEmail(email) {
+        return db.prepare('SELECT * FROM users WHERE email = ?').get(email);
+    }
+
+    /**
+     * Find user by ID
+     */
+    findById(id) {
+        return db.prepare('SELECT * FROM users WHERE id = ?').get(id);
+    }
+
+    /**
+     * Find user by Aurora user ID
+     */
+    findByAuroraUserId(auroraUserId) {
+        return db.prepare('SELECT * FROM users WHERE aurora_user_id = ?').get(auroraUserId);
+    }
+
+    /**
+     * Create a new user
+     */
+    async create(email, password, isAdmin = false, auroraUserId = null) {
+        const passwordHash = password ? await bcrypt.hash(password, 10) : null;
+
+        const stmt = db.prepare(`
+            INSERT INTO users (email, password_hash, is_admin, aurora_user_id)
+            VALUES (?, ?, ?, ?)
+        `);
+
+        const result = stmt.run(email, passwordHash, isAdmin ? 1 : 0, auroraUserId);
+        return this.findById(result.lastInsertRowid);
+    }
+
+    /**
+     * Verify password
+     */
+    async verifyPassword(user, password) {
+        if (!user.password_hash) {
+            return false;
+        }
+        return await bcrypt.compare(password, user.password_hash);
+    }
+
+    /**
+     * Create or update user from Aurora OAuth
+     */
+    async createOrUpdateFromAurora(auroraUserInfo, auroraUserId) {
+        // First check if user exists by Aurora user ID
+        const existingUser = this.findByAuroraUserId(auroraUserId);
+
+        if (existingUser) {
+            // Update email if changed
+            if (existingUser.email !== auroraUserInfo.email) {
+                db.prepare(`
+                    UPDATE users
+                    SET email = ?, updated_at = CURRENT_TIMESTAMP
+                    WHERE id = ?
+                `).run(auroraUserInfo.email, existingUser.id);
+            }
+            return this.findById(existingUser.id);
+        }
+
+        // Check if a user with this email already exists (e.g., admin account)
+        const existingEmailUser = this.findByEmail(auroraUserInfo.email);
+        if (existingEmailUser) {
+            // Link the Aurora user ID to the existing account
+            db.prepare(`
+                UPDATE users
+                SET aurora_user_id = ?, updated_at = CURRENT_TIMESTAMP
+                WHERE id = ?
+            `).run(auroraUserId, existingEmailUser.id);
+            return this.findById(existingEmailUser.id);
+        }
+
+        // Create new user
+        return await this.create(
+            auroraUserInfo.email,
+            null, // No password for OAuth users
+            false,
+            auroraUserId
+        );
+    }
+
+    /**
+     * Update user
+     */
+    update(userId, updates) {
+        const allowedFields = ['email', 'is_blocked'];
+        const fields = [];
+        const values = [];
+
+        for (const [key, value] of Object.entries(updates)) {
+            if (allowedFields.includes(key)) {
+                fields.push(`${key} = ?`);
+                values.push(value);
+            }
+        }
+
+        if (fields.length === 0) {
+            return this.findById(userId);
+        }
+
+        fields.push('updated_at = CURRENT_TIMESTAMP');
+        values.push(userId);
+
+        const stmt = db.prepare(`
+            UPDATE users
+            SET ${fields.join(', ')}
+            WHERE id = ?
+        `);
+
+        stmt.run(...values);
+        return this.findById(userId);
+    }
+
+    /**
+     * Block/unblock user
+     */
+    setBlocked(userId, isBlocked) {
+        db.prepare('UPDATE users SET is_blocked = ? WHERE id = ?').run(isBlocked ? 1 : 0, userId);
+    }
+
+    /**
+     * Get all users (admin only)
+     */
+    getAllUsers(limit = 100, offset = 0) {
+        return db.prepare(`
+            SELECT id, email, is_admin, is_blocked, aurora_user_id, created_at
+            FROM users
+            ORDER BY created_at DESC
+            LIMIT ? OFFSET ?
+        `).all(limit, offset);
+    }
+
+    /**
+     * Delete user (hard delete)
+     */
+    delete(userId) {
+        db.prepare('DELETE FROM users WHERE id = ?').run(userId);
+    }
 }
 
-function findByAuroraId(auroraId) {
-  return db.prepare('SELECT * FROM users WHERE aurora_user_id = ?').get(auroraId);
-}
-
-function findByEmail(email) {
-  return db.prepare('SELECT * FROM users WHERE email = ?').get(email);
-}
-
-function createFromAurora({ aurora_user_id, email, is_admin = 0 }) {
-  const now = new Date().toISOString();
-  db.prepare(`INSERT INTO users (aurora_user_id, email, is_admin, is_blocked, created_at, updated_at)
-              VALUES (?, ?, ?, 0, ?, ?)`).run(aurora_user_id, email, is_admin ? 1 : 0, now, now);
-  return findByAuroraId(aurora_user_id);
-}
-
-function ensureUsageLedger(userId) {
-  const now = new Date().toISOString();
-  db.prepare('INSERT OR IGNORE INTO usage_ledger (user_id, token_balance, updated_at) VALUES (?, 0, ?)').run(userId, now);
-}
-
-function updateUsageLedger(userId, tokenBalance) {
-  const now = new Date().toISOString();
-  db.prepare('UPDATE usage_ledger SET token_balance = ?, updated_at = ? WHERE user_id = ?')
-    .run(tokenBalance, now, userId);
-}
-
-function getUsageLedger(userId) {
-  ensureUsageLedger(userId);
-  return db.prepare('SELECT * FROM usage_ledger WHERE user_id = ?').get(userId);
-}
-
-function setBlocked(userId, blocked) {
-  db.prepare('UPDATE users SET is_blocked = ?, updated_at = ? WHERE id = ?')
-    .run(blocked ? 1 : 0, new Date().toISOString(), userId);
-}
-
-function validateAdminPasswordLogin(email, password) {
-  const adminConfig = db.prepare('SELECT value_json FROM config WHERE key = ?').get('admin_password');
-  if (!adminConfig) return null;
-  const { enabled } = JSON.parse(adminConfig.value_json);
-  if (!enabled) {
-    return { error: 'disabled' };
-  }
-  const user = findByEmail(email);
-  if (!user || !user.is_admin) {
-    return { error: 'invalid' };
-  }
-  if (!user.password_hash) {
-    return { error: 'invalid' };
-  }
-  const ok = bcrypt.compareSync(password, user.password_hash);
-  if (!ok) {
-    return { error: 'invalid' };
-  }
-  return { user };
-}
-
-function disableAdminPasswordLogin() {
-  const now = new Date().toISOString();
-  db.prepare('UPDATE config SET value_json = ?, updated_at = ? WHERE key = ?')
-    .run(JSON.stringify({ enabled: false, last_disabled_at: now }), now, 'admin_password');
-}
-
-function listUsers() {
-  return db.prepare('SELECT id, email, is_admin, is_blocked, aurora_user_id, created_at FROM users ORDER BY created_at DESC').all();
-}
-
-export default {
-  findById,
-  findByAuroraId,
-  findByEmail,
-  createFromAurora,
-  ensureUsageLedger,
-  updateUsageLedger,
-  getUsageLedger,
-  setBlocked,
-  validateAdminPasswordLogin,
-  disableAdminPasswordLogin,
-  listUsers,
-};
+export default new UserService();

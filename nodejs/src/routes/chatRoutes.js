@@ -1,165 +1,241 @@
+/**
+ * Chat Routes
+ * Handle AI chat completions with streaming
+ */
 import express from 'express';
-import { createParser } from 'eventsource-parser';
-import { requireAuth } from '../middleware/authGuard.js';
-import { createRateLimiter } from '../middleware/rateLimit.js';
+import authGuard from '../middleware/authGuard.js';
+import { streamLimiter } from '../middleware/rateLimit.js';
 import conversationService from '../services/conversationService.js';
 import newapiClient from '../services/newapiClient.js';
 import billingService from '../services/billingService.js';
-import userService from '../services/userService.js';
 import configService from '../services/configService.js';
+import agentPipeline from '../services/agentPipeline.js';
 
 const router = express.Router();
-const rateLimiter = createRateLimiter(() => configService.getConfig('rate_limit') || {});
 
-router.post('/stream', requireAuth, rateLimiter, async (req, res, next) => {
-  try {
-    const user = req.session.user;
-    if (user.is_blocked) {
-      return res.status(403).json({ error: 'user_blocked' });
-    }
+/**
+ * POST /api/chat/stream
+ * Stream chat completion
+ */
+router.post('/stream', authGuard, streamLimiter, async (req, res) => {
+    try {
+        const userId = req.session.userId;
+        const { conversation_id, model, message, enable_search } = req.body;
 
-    let { conversation_id: conversationId, model, message } = req.body;
-    if (!message || !message.text) {
-      return res.status(400).json({ error: 'missing_message' });
-    }
-
-    const cfg = newapiClient.getNewapiConfig();
-    model = model || cfg.default_model;
-    if (!model) {
-      return res.status(400).json({ error: 'model_required' });
-    }
-
-    let conversation;
-    if (conversationId) {
-      conversation = conversationService.getConversation(conversationId, user.id);
-    }
-    if (!conversation) {
-      const created = conversationService.createConversation(user.id, '');
-      conversationId = created.id;
-      conversation = created;
-    }
-
-    const userContent = {
-      text: message.text,
-      images: Array.isArray(message.images) ? message.images.slice(0, 4) : [],
-    };
-
-    conversationService.addMessage(conversationId, 'user', userContent);
-
-    const history = conversationService.listMessages(conversationId, user.id);
-    const newapiMessages = history.map((msg) => {
-      const content = JSON.parse(msg.content_json);
-      const items = [];
-      if (content.text) {
-        items.push({ type: 'text', text: content.text });
-      }
-      if (Array.isArray(content.images)) {
-        for (const img of content.images) {
-          items.push({ type: 'image_url', image_url: { url: img } });
+        // Validate request
+        if (!conversation_id || !model || !message) {
+            return res.status(400).json({
+                error: 'Bad Request',
+                message: 'conversation_id, model, and message are required'
+            });
         }
-      }
-      return { role: msg.role, content: items };
-    });
 
-    const upstream = await newapiClient.createChatCompletion({ model, messages: newapiMessages, stream: true });
+        // Check if user is blocked
+        if (billingService.isUserBlocked(userId)) {
+            return res.status(402).json({
+                error: 'Payment Required',
+                message: 'Your account has insufficient points. Please top up in Aurora platform.'
+            });
+        }
 
+        // Verify conversation ownership
+        const conversation = conversationService.getByIdForUser(conversation_id, userId);
+        if (!conversation) {
+            return res.status(404).json({
+                error: 'Not Found',
+                message: 'Conversation not found or access denied'
+            });
+        }
+
+        // Check newapi configuration
+        if (!configService.isNewapiConfigured()) {
+            return res.status(503).json({
+                error: 'Service Unavailable',
+                message: 'AI service is not configured'
+            });
+        }
+
+        // Build user message content
+        let userContent;
+        if (message.images && message.images.length > 0) {
+            // Multi-modal message
+            userContent = [
+                { type: 'text', text: message.text || '' }
+            ];
+
+            for (const imageData of message.images) {
+                userContent.push({
+                    type: 'image_url',
+                    image_url: { url: imageData }
+                });
+            }
+        } else {
+            // Text-only message
+            userContent = message.text;
+        }
+
+        // Save user message
+        conversationService.addMessage(conversation_id, 'user', {
+            text: message.text || '',
+            images: message.images || []
+        });
+
+        // Check if model is "agent" - use Agent Pipeline
+        if (model === 'agent') {
+            await handleAgentRequest(req, res, userId, conversation_id, message, enable_search);
+            return;
+        }
+
+        // Regular model handling (original logic)
+        await handleRegularModel(req, res, userId, conversation_id, model, userContent, message);
+
+    } catch (error) {
+        console.error('Chat stream error:', error);
+
+        if (!res.headersSent) {
+            res.status(500).json({
+                error: 'Chat failed',
+                message: error.message
+            });
+        } else {
+            // If headers already sent, send error as SSE
+            res.write(`data: ${JSON.stringify({ error: error.message })}\n\n`);
+            res.end();
+        }
+    }
+});
+
+/**
+ * Handle Agent model request
+ */
+async function handleAgentRequest(req, res, userId, conversationId, message, enableSearch) {
+    // Check if Agent is configured
+    if (!configService.isAgentConfigured()) {
+        return res.status(503).json({
+            error: 'Service Unavailable',
+            message: 'Agent is not configured. Please configure in admin panel.'
+        });
+    }
+
+    // Set SSE headers
     res.setHeader('Content-Type', 'text/event-stream');
     res.setHeader('Cache-Control', 'no-cache');
     res.setHeader('Connection', 'keep-alive');
 
-    let assistantText = '';
-    let usageTotals = null;
+    // Get conversation history
+    const conversationHistory = conversationService.getConversationContext(conversationId);
 
-    let finalized = false;
+    try {
+        // Execute Agent Pipeline with streaming callback
+        const result = await agentPipeline.execute(
+            userId,
+            conversationHistory.slice(0, -1), // Exclude the just-added user message
+            message.text || '',
+            message.images || [],
+            enableSearch === true,
+            (chunk) => {
+                // Stream chunks to client in SSE format
+                res.write(`data: ${JSON.stringify({
+                    choices: [{
+                        delta: { content: chunk },
+                        finish_reason: null
+                    }]
+                })}\n\n`);
+            }
+        );
 
-    async function finalize() {
-      if (finalized) return;
-      finalized = true;
-      if (!assistantText) {
-        assistantText = '[empty response]';
-      }
-      conversationService.addMessage(conversationId, 'assistant', { text: assistantText, images: [] });
-      if (!conversation.title) {
-        const first = assistantText || userContent.text;
-        const title = (first || '新对话').slice(0, 40);
-        conversationService.updateConversationTitle(conversationId, user.id, title);
-      }
+        // Send completion signal
+        res.write(`data: [DONE]\n\n`);
+        res.end();
 
-      if (!user.is_admin) {
-        let tokensUsed = usageTotals?.total_tokens || 0;
-        if (!tokensUsed && usageTotals?.completion_tokens && usageTotals?.prompt_tokens) {
-          tokensUsed = usageTotals.completion_tokens + usageTotals.prompt_tokens;
+        // Save assistant message
+        conversationService.addMessage(conversationId, 'assistant', {
+            text: result.content,
+            thoughts: result.thoughts || ''
+        });
+
+        // Update conversation title if needed
+        await conversationService.updateTitleIfEmpty(conversationId);
+
+        console.log(`[Chat Agent] User ${userId}, Conversation ${conversationId}: ${result.usage.total_tokens} tokens`);
+
+    } catch (error) {
+        console.error('[Chat Agent] Pipeline error:', error);
+        res.write(`data: ${JSON.stringify({ error: error.message })}\n\n`);
+        res.end();
+    }
+}
+
+/**
+ * Handle regular model request (original logic)
+ */
+async function handleRegularModel(req, res, userId, conversationId, model, userContent, message) {
+    // Get conversation context
+    const contextMessages = conversationService.getConversationContext(conversationId);
+
+    // Call newapi
+    const response = await newapiClient.chatCompletions(contextMessages, model);
+
+    // Set SSE headers
+    res.setHeader('Content-Type', 'text/event-stream');
+    res.setHeader('Cache-Control', 'no-cache');
+    res.setHeader('Connection', 'keep-alive');
+
+    // Stream the response
+    const streamResult = await newapiClient.streamChatCompletion(
+        response,
+        (chunk) => {
+            res.write(chunk);
         }
-        if (!tokensUsed) {
-          try {
-            const tokenResp = await newapiClient.tokenize(model, newapiMessages);
-            tokensUsed = tokenResp.total_tokens || 0;
-          } catch (err) {
-            tokensUsed = userContent.text.length + assistantText.length;
-          }
+    );
+
+    // End the stream
+    res.end();
+
+    // Post-processing: save assistant message and handle billing
+    const assistantText = streamResult.fullText;
+
+    conversationService.addMessage(conversationId, 'assistant', {
+        text: assistantText
+    });
+
+    // Update conversation title if needed
+    await conversationService.updateTitleIfEmpty(conversationId);
+
+    // Calculate tokens
+    let totalTokens = 0;
+
+    if (streamResult.usage && streamResult.usage.total_tokens) {
+        totalTokens = streamResult.usage.total_tokens;
+    } else {
+        // Fallback: try tokenize endpoint
+        const tokenCount = await newapiClient.tokenize(contextMessages, model);
+        if (tokenCount) {
+            totalTokens = tokenCount;
+        } else {
+            // Fallback: estimate
+            const allText = contextMessages.map(m =>
+                typeof m.content === 'string' ? m.content : JSON.stringify(m.content)
+            ).join(' ') + assistantText;
+
+            totalTokens = newapiClient.estimateTokens(allText);
         }
-        billingService.addUsageTokens(user.id, tokensUsed);
-        const ledger = userService.getUsageLedger(user.id);
-        const billingCfg = configService.getConfig('billing') || {};
-        const threshold = billingCfg.billing_threshold_tokens || 10;
-        if (req.session.aurora && req.session.aurora.access_token && ledger.token_balance >= threshold) {
-          try {
-            await billingService.attemptAuroraCharges({
-              user,
-              tokenBalance: ledger.token_balance,
-              accessToken: req.session.aurora.access_token,
-              clientId: (configService.getConfig('aurora') || {}).client_id || '',
-            });
-          } catch (err) {
-            console.error('Aurora billing error', err.message);
-          }
-        }
-      }
     }
 
-    const parser = createParser((event) => {
-      if (event.type !== 'event') return;
-      if (event.data === '[DONE]') {
-        res.write('data: [DONE]\n\n');
-        res.end();
-        finalize().catch((err) => console.error('Finalize error', err));
-        return;
-      }
-      try {
-        const json = JSON.parse(event.data);
-        if (json.usage) {
-          usageTotals = json.usage;
-        }
-        const delta = json.choices?.[0]?.delta;
-        if (delta?.content) {
-          const segments = Array.isArray(delta.content) ? delta.content : [{ type: 'text', text: delta.content }];
-          for (const seg of segments) {
-            if (seg.type === 'text') {
-              assistantText += seg.text;
-            }
-          }
-        }
-      } catch (err) {
-        console.warn('Stream parse error', err);
-      }
-      res.write(`data: ${event.data}\n\n`);
-    });
+    console.log(`[Chat] User ${userId}, Conversation ${conversationId}: ${totalTokens} tokens`);
 
-    upstream.body.on('data', (chunk) => {
-      parser.feed(chunk.toString());
-    });
-    upstream.body.on('end', () => {
-      res.end();
-      finalize().catch((err) => console.error('Finalize error', err));
-    });
-    upstream.body.on('error', (err) => {
-      res.write(`event: error\n`);
-      res.write(`data: ${JSON.stringify({ message: err.message })}\n\n`);
-      res.end();
-    });
-  } catch (err) {
-    next(err);
-  }
-});
+    // Process billing (dual-ledger)
+    if (totalTokens > 0) {
+        const billingResult = await billingService.processBilling(userId, totalTokens, {
+            conversation_id: conversationId,
+            model: model,
+            messages: contextMessages.length + 1
+        });
+
+        if (!billingResult.success && billingResult.blocked) {
+            console.error(`[Chat] User ${userId} has been blocked due to insufficient points`);
+        }
+    }
+}
 
 export default router;

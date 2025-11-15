@@ -32,23 +32,27 @@ class AdminClientsController extends BaseController
             return;
         }
         $id = (int) ($_POST['id'] ?? 0);
+
+        $clientSecret = Security::sanitizeString($_POST['client_secret'] ?? '');
+        if ($clientSecret === '') {
+            $clientSecret = Security::randomString(40);
+        }
+
         $data = [
             'client_id' => Security::sanitizeString($_POST['client_id'] ?? ''),
-            'client_secret' => Security::sanitizeString($_POST['client_secret'] ?? Security::randomString(40)),
+            'client_secret' => $clientSecret,
             'name' => Security::sanitizeString($_POST['name'] ?? ''),
             'redirect_uri' => Security::sanitizeString($_POST['redirect_uri'] ?? ''),
             'scopes' => Security::sanitizeString($_POST['scopes'] ?? ''),
             'is_confidential' => isset($_POST['is_confidential']) ? 1 : 0,
             'is_active' => isset($_POST['is_active']) ? 1 : 0,
         ];
+
         if ($id > 0) {
             OAuthProviderClient::update($id, $data);
         } else {
             if ($data['client_id'] === '') {
                 $data['client_id'] = 'client_' . Security::randomString(8);
-            }
-            if ($data['client_secret'] === '') {
-                $data['client_secret'] = Security::randomString(32);
             }
             OAuthProviderClient::create($data);
         }

@@ -1,16 +1,17 @@
-export function requireAuth(req, res, next) {
-  if (!req.session || !req.session.user) {
-    return res.status(401).json({ error: 'unauthorized' });
-  }
-  if (req.session.user.is_blocked) {
-    return res.status(403).json({ error: 'user_blocked' });
-  }
-  next();
+/**
+ * Authentication Guard Middleware
+ * Ensures user is logged in
+ */
+
+export function authGuard(req, res, next) {
+    if (!req.session || !req.session.userId) {
+        return res.status(401).json({
+            error: 'Unauthorized',
+            message: 'You must be logged in to access this resource'
+        });
+    }
+
+    next();
 }
 
-export function requireAdmin(req, res, next) {
-  if (!req.session || !req.session.user || !req.session.user.is_admin) {
-    return res.status(403).json({ error: 'forbidden' });
-  }
-  next();
-}
+export default authGuard;

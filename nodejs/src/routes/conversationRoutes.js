@@ -1,49 +1,157 @@
+/**
+ * Conversation Routes
+ * Manage conversations and message history
+ */
 import express from 'express';
-import { requireAuth } from '../middleware/authGuard.js';
+import authGuard from '../middleware/authGuard.js';
 import conversationService from '../services/conversationService.js';
 
 const router = express.Router();
 
-router.use(requireAuth);
+/**
+ * GET /api/conversations
+ * Get all conversations for current user
+ */
+router.get('/', authGuard, (req, res) => {
+    try {
+        const userId = req.session.userId;
+        const limit = parseInt(req.query.limit || '50', 10);
+        const offset = parseInt(req.query.offset || '0', 10);
 
-router.get('/', (req, res) => {
-  const conversations = conversationService.listConversations(req.session.user.id);
-  res.json({ data: conversations });
+        const conversations = conversationService.getAllForUser(userId, limit, offset);
+
+        res.json({
+            conversations: conversations
+        });
+    } catch (error) {
+        console.error('Get conversations error:', error);
+        res.status(500).json({
+            error: 'Failed to fetch conversations',
+            message: error.message
+        });
+    }
 });
 
-router.post('/', (req, res) => {
-  const conversation = conversationService.createConversation(req.session.user.id, req.body.title || '');
-  res.json({ status: 'success', conversation });
+/**
+ * POST /api/conversations
+ * Create a new conversation
+ */
+router.post('/', authGuard, (req, res) => {
+    try {
+        const userId = req.session.userId;
+        const { title, model } = req.body;
+
+        const conversation = conversationService.create(
+            userId,
+            title || 'New Conversation',
+            model || null
+        );
+
+        res.json(conversation);
+    } catch (error) {
+        console.error('Create conversation error:', error);
+        res.status(500).json({
+            error: 'Failed to create conversation',
+            message: error.message
+        });
+    }
 });
 
-router.get('/export', (req, res) => {
-  const data = conversationService.exportConversations(req.session.user.id);
-  res.setHeader('Content-Type', 'application/json');
-  res.setHeader('Content-Disposition', 'attachment; filename="mika-conversations.json"');
-  res.send(JSON.stringify({ exported_at: new Date().toISOString(), conversations: data }, null, 2));
+/**
+ * GET /api/conversations/:id
+ * Get conversation with all messages
+ */
+router.get('/:id', authGuard, (req, res) => {
+    try {
+        const userId = req.session.userId;
+        const conversationId = req.params.id;
+
+        const conversation = conversationService.getByIdForUser(conversationId, userId);
+
+        if (!conversation) {
+            return res.status(404).json({
+                error: 'Not Found',
+                message: 'Conversation not found or access denied'
+            });
+        }
+
+        const messages = conversationService.getMessages(conversationId);
+
+        res.json({
+            ...conversation,
+            messages: messages
+        });
+    } catch (error) {
+        console.error('Get conversation error:', error);
+        res.status(500).json({
+            error: 'Failed to fetch conversation',
+            message: error.message
+        });
+    }
 });
 
-router.get('/:id', (req, res) => {
-  const convo = conversationService.getConversation(req.params.id, req.session.user.id);
-  if (!convo) {
-    return res.status(404).json({ error: 'not_found' });
-  }
-  const messages = conversationService.listMessages(req.params.id, req.session.user.id);
-  res.json({ conversation: convo, messages });
+/**
+ * DELETE /api/conversations/:id
+ * Delete a conversation
+ */
+router.delete('/:id', authGuard, (req, res) => {
+    try {
+        const userId = req.session.userId;
+        const conversationId = req.params.id;
+
+        const deleted = conversationService.deleteForUser(conversationId, userId);
+
+        if (!deleted) {
+            return res.status(404).json({
+                error: 'Not Found',
+                message: 'Conversation not found or access denied'
+            });
+        }
+
+        res.json({ success: true });
+    } catch (error) {
+        console.error('Delete conversation error:', error);
+        res.status(500).json({
+            error: 'Failed to delete conversation',
+            message: error.message
+        });
+    }
 });
 
-router.delete('/:id', (req, res) => {
-  const convo = conversationService.getConversation(req.params.id, req.session.user.id);
-  if (!convo) {
-    return res.status(404).json({ error: 'not_found' });
-  }
-  conversationService.deleteConversation(req.params.id, req.session.user.id);
-  res.json({ status: 'success' });
-});
+/**
+ * PUT /api/conversations/:id
+ * Update conversation (e.g., title)
+ */
+router.put('/:id', authGuard, (req, res) => {
+    try {
+        const userId = req.session.userId;
+        const conversationId = req.params.id;
 
-router.delete('/', (req, res) => {
-  conversationService.deleteAllConversations(req.session.user.id);
-  res.json({ status: 'success' });
+        const conversation = conversationService.getByIdForUser(conversationId, userId);
+
+        if (!conversation) {
+            return res.status(404).json({
+                error: 'Not Found',
+                message: 'Conversation not found or access denied'
+            });
+        }
+
+        const { title, model } = req.body;
+        const updates = {};
+
+        if (title !== undefined) updates.title = title;
+        if (model !== undefined) updates.model = model;
+
+        const updated = conversationService.update(conversationId, updates);
+
+        res.json(updated);
+    } catch (error) {
+        console.error('Update conversation error:', error);
+        res.status(500).json({
+            error: 'Failed to update conversation',
+            message: error.message
+        });
+    }
 });
 
 export default router;

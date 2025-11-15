@@ -1,100 +1,486 @@
-# Mika AI Dialogue Station (V200)
+# Mika AI Dialogue Platform V200
 
-一个基于 Node.js + SQLite 的全栈对话系统，集成 newapi（OpenAI 兼容接口）与 Aurora 积分平台，实现 OAuth2 登录、双账本计费以及可视化管理后台。
+A complete full-stack AI chat platform with Aurora Identity & Points Center integration and newapi gateway, featuring a sophisticated dual-ledger billing system.
 
-## 特性概览
+## 🌟 Features
 
-- ✅ 使用 Aurora 平台 OAuth2/OIDC 完成用户登录，管理员首次通过默认账号初始化后即转向 OAuth2。
-- ✅ 双账本计费：精确记录每个会话的 token 用量，并在达到阈值后调用 Aurora `/api/service` 完成积分扣费。
-- ✅ 支持 SSE 流式对话、Markdown 渲染、代码高亮、图片消息与语音输入提示。
-- ✅ 可视化管理后台：Aurora/newapi 配置、模型与别名、限流策略、扣费日志、用户冻结管理。
-- ✅ 所有数据（用户、会话、消息、账本、配置、日志）均保存在本地 SQLite 数据库。
+### Core Capabilities
+- **ChatGPT-style User Interface**: Modern, responsive chat interface with markdown rendering, code highlighting, and LaTeX support
+- **Aurora OAuth2 Integration**: Secure authentication using Aurora Identity & Points Center
+- **newapi Gateway**: OpenAI-compatible API integration for multiple AI models
+- **Dual-Ledger Billing System**: Precise token tracking with threshold-based billing
+- **Multi-modal Support**: Text and image inputs
+- **Voice Input**: Web Speech API integration for voice-to-text
+- **Conversation Management**: Persistent conversation history stored server-side
+- **Admin Panel**: Comprehensive graphical administration interface
+- **Rate Limiting**: Token bucket algorithm for smooth rate limiting
+- **Mobile Responsive**: Fully responsive design for mobile and desktop
 
-## 目录结构
+### Security
+- Server-side session management
+- Password hashing with bcrypt
+- CORS protection
+- Rate limiting per user and IP
+- Secure API key storage (never exposed to frontend)
+- OAuth2 state validation
 
-```
-nodejs/
-  package.json
-  README.md
-  .env.example
-  public/
-    user/
-    admin/
-    assets/
-  src/
-    index.js
-    config/
-    db/
-    middleware/
-    routes/
-    services/
-    utils/
-```
+## 📋 Prerequisites
 
-## 环境要求
+- **Node.js** >= 18.0.0
+- **Aurora Identity & Points Center** (configured as external client)
+- **newapi** (OpenAI-compatible API gateway)
 
-- Node.js >= 18
-- npm >= 9
+## 🚀 Installation
 
-## 安装与初始化
+### 1. Clone or Extract the Project
 
 ```bash
-cd nodejs
-cp .env.example .env   # 根据实际部署调整 BASE_URL、Aurora/newapi 预配置
+cd /path/to/mika-ai-dialogue-station/nodejs
+```
+
+### 2. Install Dependencies
+
+```bash
 npm install
-npm run migrate        # 创建 SQLite 数据库并写入默认管理员账号
+```
+
+### 3. Configure Environment
+
+Copy the example environment file:
+
+```bash
+cp .env.example .env
+```
+
+Edit `.env` with your configuration:
+
+```env
+# Server Configuration
+NODE_ENV=production
+PORT=3000
+HOST=0.0.0.0
+BASE_URL=http://localhost:3000
+
+# Session Secret (MUST CHANGE!)
+SESSION_SECRET=your-random-secret-key-at-least-32-characters-long
+
+# Database
+DATABASE_PATH=./data/mika.db
+
+# Aurora Platform (can also be configured via admin panel)
+AURORA_BASE_URL=https://your-aurora-platform.com
+AURORA_CLIENT_ID=your-client-id
+AURORA_CLIENT_SECRET=your-client-secret
+AURORA_REDIRECT_URI=http://localhost:3000/auth/callback
+AURORA_SERVICE_KEY=ai_generate
+
+# newapi (can also be configured via admin panel)
+NEWAPI_BASE_URL=https://your-newapi.com/v1
+NEWAPI_API_KEY=your-newapi-key
+
+# Billing Configuration
+BILLING_THRESHOLD_TOKENS=10000
+AURORA_DEDUCTION_UNIT=10
+
+# Rate Limiting
+RATE_LIMIT_WINDOW_MS=60000
+RATE_LIMIT_MAX_REQUESTS=30
+RATE_LIMIT_MAX_CONCURRENT_STREAMS=3
+```
+
+### 4. Initialize Database
+
+```bash
+npm run init-db
+```
+
+This will:
+- Create the SQLite database
+- Initialize all tables
+- Create the default admin user:
+  - **Email**: `admin@example.com`
+  - **Password**: `admin/123456`
+
+### 5. Start the Server
+
+```bash
 npm start
 ```
 
-首次运行会自动创建以下管理员账号（仅供初始化登录）：
+For development with auto-reload:
 
-- Email: `admin@example.com`
-- Password: `admin/123456`
+```bash
+npm run dev
+```
 
-成功使用上述账号登录管理后台后，系统会立即禁用密码登录，后续必须通过 Aurora OAuth2 登录。
+The server will start on `http://localhost:3000` (or your configured port).
 
-## 运行说明
+## 🔧 Configuration
 
-- 后端监听 `PORT`（默认 8080）。
-- 前端静态资源通过 `/public/user/` 与 `/public/admin/` 提供。
-- 健康检查：`GET /health`。
+### Aurora Platform Setup
 
-## 与 Aurora 平台对接流程
+1. Log into your **Aurora Identity & Points Center** admin panel
+2. Navigate to **External Clients**
+3. Create a new client:
+   - **Name**: Mika AI Dialogue Station
+   - **Redirect URI**: `http://localhost:3000/auth/callback` (or your BASE_URL + /auth/callback)
+   - **Scopes**: `openid profile email`
+4. Note the **Client ID** and **Client Secret**
+5. Navigate to **Services**
+6. Create a service:
+   - **Service Key**: `ai_generate` (or custom)
+   - **Points Cost**: 10 (or your desired cost per billing batch)
 
-1. 在 Aurora 管理后台创建外部客户端，记录 `client_id` / `client_secret` / `redirect_uri`。
-2. 在本系统后台的 “Aurora 配置” 页面填写上述信息与 `/oauth2/*` 端点。
-3. 点击 “前往 Aurora OAuth 登录” 按钮，完成授权测试，成功后系统会标记 `aurora_ready=true`。
-4. 在 Aurora 平台配置 `service_key`（如 `ai_generate`），确保积分扣费逻辑匹配。
+### newapi Setup
 
-## 与 newapi 对接
+1. Ensure your newapi instance is running
+2. Obtain an API key from newapi
+3. Note the base URL (e.g., `https://newapi.example.com/v1`)
 
-1. 获取 newapi 基础 URL 与 API Key。
-2. 在后台 “newapi 配置” 页面填写信息，设置默认模型。
-3. 在 “模型管理” 页面维护启用列表与别名。
+### Initial Admin Configuration
 
-## 双账本工作原理
+1. Open your browser and go to `http://localhost:3000/admin`
+2. Login with:
+   - Email: `admin@example.com`
+   - Password: `admin/123456`
+3. **Configure Aurora OAuth2** (first and required):
+   - Enter Aurora Base URL
+   - Enter Client ID and Client Secret
+   - Enter Redirect URI (must match Aurora configuration)
+   - Enter Service Key
+   - Click "Save Configuration"
+   - Click "Start OAuth2 Authorization" to complete the OAuth2 flow
+4. After Aurora is configured, other tabs will unlock:
+   - **newapi Config**: Configure newapi connection
+   - **Models**: Select which AI models to enable
+   - **Billing**: Configure dual-ledger thresholds
+   - **Rate Limit**: Configure rate limiting parameters
+   - **Logs & Users**: View billing logs and manage users
 
-- 所有普通用户的每次对话调用均记录 `total_tokens`，累加到 `usage_ledger`。
-- 当 `token_balance >= billing_threshold_tokens` 时，系统按照 `floor(balance / threshold)` 次调用 Aurora `/api/service` 扣费。
-- 扣费成功会减去相应批次；若返回 402 `insufficient_points`，立即冻结用户，并拒绝后续对话请求。
-- 管理员账号不参与计费，也不会触发 Aurora 扣费。
+## 🏗️ Architecture
 
-## 数据库初始化
+### Backend Structure
 
-`npm run migrate` 会执行 `src/db/schema.sql` 并写入：
+```
+nodejs/
+├── src/
+│   ├── config/
+│   │   └── env.js                 # Environment configuration
+│   ├── db/
+│   │   ├── client.js              # Database connection
+│   │   ├── schema.sql             # Database schema
+│   │   └── init.js                # Database initialization
+│   ├── middleware/
+│   │   ├── authGuard.js           # Authentication middleware
+│   │   ├── adminGuard.js          # Admin authorization
+│   │   ├── rateLimit.js           # Rate limiting
+│   │   └── cors.js                # CORS configuration
+│   ├── services/
+│   │   ├── auroraClient.js        # Aurora OAuth2 & billing
+│   │   ├── newapiClient.js        # newapi integration
+│   │   ├── billingService.js      # Dual-ledger billing logic
+│   │   ├── userService.js         # User management
+│   │   ├── conversationService.js # Conversation management
+│   │   └── configService.js       # Configuration management
+│   ├── routes/
+│   │   ├── authRoutes.js          # Authentication endpoints
+│   │   ├── chatRoutes.js          # Chat streaming endpoint
+│   │   ├── modelRoutes.js         # Model listing
+│   │   ├── conversationRoutes.js  # Conversation CRUD
+│   │   ├── adminRoutes.js         # Admin API
+│   │   └── healthRoutes.js        # Health check
+│   └── index.js                   # Main server entry
+├── public/
+│   ├── user/                      # User chat frontend
+│   │   ├── index.html
+│   │   └── app.js
+│   └── admin/                     # Admin panel frontend
+│       ├── index.html
+│       └── admin.js
+└── data/
+    └── mika.db                    # SQLite database
+```
 
-- 所有必需的数据表（users、conversations、messages、usage_ledger、billing_logs 等）。
-- 默认配置项（Aurora/newapi/计费/限流/管理员密码状态）。
-- 默认管理员账号。
+### Database Schema
 
-## 常见问题
+- **users**: User accounts (local admin + Aurora OAuth users)
+- **sessions**: Server-side session storage
+- **config**: System configuration (Aurora, newapi, models, billing, rate limits)
+- **conversations**: User conversations
+- **messages**: Conversation messages with multi-modal content
+- **usage_ledger**: Internal token balance per user
+- **billing_logs**: Aurora /api/service call records
+- **oauth_tokens**: Stored Aurora OAuth2 tokens
 
-- **如何解冻用户？** 在后台 “用户管理” 页面点击对应操作即可。
-- **管理员密码被禁用后怎么办？** 直接通过 `/auth/login` 触发 Aurora OAuth 流程，使用在 Aurora 平台具有管理员权限的账号登录。
-- **如何修改数据库位置？** 在 `.env` 中调整 `DATABASE_PATH`，重新运行 `npm run migrate` 即可。
+## 💰 Dual-Ledger Billing System
 
-## 开发与测试
+### How It Works
 
-- 推荐使用 `npm run dev` 以 `node --watch` 模式热重载。
-- 可借助 `nodejs/src/db/schema.sql` 在测试环境快速初始化。
+The dual-ledger system tracks AI usage internally and bills Aurora platform when a threshold is reached:
 
+1. **Internal Tracking**: Each API call's token usage is added to the user's `usage_ledger`
+2. **Threshold Check**: When `usage_ledger >= thresholdTokens`, billing is triggered
+3. **Aurora Billing**: System calls Aurora `/api/service` to deduct points
+4. **Batch Processing**: Multiple batches are processed if balance exceeds threshold significantly
+5. **Ledger Update**: Successfully billed tokens are deducted from internal ledger
+6. **Insufficient Points**: If Aurora returns 402, user is blocked from further chat
+
+### Configuration
+
+- **thresholdTokens**: Number of tokens before triggering Aurora billing (default: 10000)
+- **auroraDeductionUnit**: Points to deduct per batch (must match Aurora service configuration)
+
+### Example Flow
+
+```
+User makes a chat request (uses 1500 tokens)
+→ usage_ledger: 0 + 1500 = 1500 (below threshold, no billing)
+
+User makes another request (uses 9000 tokens)
+→ usage_ledger: 1500 + 9000 = 10500 (above threshold!)
+→ System calculates: floor(10500 / 10000) = 1 batch
+→ Call Aurora /api/service to deduct 10 points
+→ If successful: usage_ledger: 10500 - 10000 = 500
+```
+
+## 🔐 Security Best Practices
+
+1. **Change Default Admin Password**: Immediately after first login
+2. **Use HTTPS in Production**: Set `BASE_URL` to https:// and use SSL certificate
+3. **Strong Session Secret**: Use a cryptographically random string (min 32 chars)
+4. **Secure Database**: Set appropriate file permissions on `mika.db`
+5. **Environment Variables**: Never commit `.env` to version control
+6. **Aurora Client Secret**: Keep confidential, rotate regularly
+7. **newapi API Key**: Store securely, only in backend
+
+## 🎨 User Features
+
+### Chat Interface
+
+- **Conversation List**: Sidebar showing all conversations
+- **New Chat**: Create new conversations
+- **Message Input**: Multi-line text input with auto-resize
+- **Image Upload**: Attach up to 5 images per message
+- **Voice Input**: Click microphone to use voice-to-text
+- **Markdown Rendering**: Messages rendered with markdown, code highlighting, LaTeX
+- **Auto-scroll**: Smart scrolling to bottom during streaming
+- **Mobile Responsive**: Collapsible sidebar on mobile
+
+### Limitations (By Design)
+
+The following controls are **not** available to end users (only configurable by admin):
+
+- Temperature
+- Top-p
+- System prompt
+- Max tokens
+- Other advanced parameters
+
+This ensures consistent behavior and prevents abuse.
+
+## 👨‍💼 Admin Features
+
+### Aurora OAuth2 Tab
+- Configure Aurora platform connection
+- Test OAuth2 authorization
+
+### newapi Config Tab
+- Configure newapi connection
+- Test API key validity
+- View number of available models
+
+### Models Tab
+- Load models from newapi
+- Enable/disable specific models
+- Set default model
+
+### Billing Tab
+- Configure threshold tokens
+- Configure Aurora deduction unit
+
+### Rate Limit Tab
+- Set rate limit window
+- Set max requests per window
+- Set max concurrent streams
+
+### Logs & Users Tab
+- View billing logs with success/failure status
+- View user list
+- Block/unblock users
+
+## 🛠️ API Endpoints
+
+### Authentication
+- `POST /auth/admin/login` - Admin local login
+- `GET /auth/login` - Initiate Aurora OAuth2
+- `GET /auth/callback` - OAuth2 callback
+- `POST /auth/logout` - Logout
+- `GET /auth/me` - Get current user
+
+### Chat
+- `GET /api/models` - Get enabled models
+- `GET /api/conversations` - List conversations
+- `POST /api/conversations` - Create conversation
+- `GET /api/conversations/:id` - Get conversation with messages
+- `DELETE /api/conversations/:id` - Delete conversation
+- `POST /api/chat/stream` - Stream chat completion (SSE)
+
+### Admin (requires admin auth)
+- `GET /admin/api/config` - Get all configuration
+- `POST /admin/api/config/aurora` - Set Aurora config
+- `POST /admin/api/config/newapi` - Set newapi config
+- `POST /admin/api/config/models` - Set models config
+- `POST /admin/api/config/billing` - Set billing config
+- `POST /admin/api/config/rate-limit` - Set rate limit config
+- `GET /admin/api/models/available` - Get available models from newapi
+- `GET /admin/api/billing/logs` - Get billing logs
+- `GET /admin/api/users` - Get user list
+- `POST /admin/api/users/:id/block` - Block/unblock user
+
+## 🐛 Troubleshooting
+
+### Cannot Login as Admin
+- Ensure database was initialized: `npm run init-db`
+- Default credentials: `admin@example.com` / `admin/123456`
+- Check server logs for errors
+
+### Aurora OAuth2 Fails
+- Verify Aurora configuration in admin panel
+- Ensure redirect URI matches exactly (including protocol and port)
+- Check Aurora platform logs
+- Verify client ID and secret are correct
+
+### newapi Connection Failed
+- Verify newapi is running and accessible
+- Check base URL format (should end with `/v1`)
+- Verify API key is valid
+- Check network connectivity
+
+### User Gets "Insufficient Points" Error
+- Check Aurora platform - user may actually have insufficient points
+- Check billing logs in admin panel
+- Verify Aurora service is configured correctly
+- User may be blocked - check Users tab
+
+### Chat Streaming Doesn't Work
+- Check browser console for errors
+- Verify newapi configuration
+- Check rate limit settings
+- Ensure user is not blocked
+
+## 📊 Monitoring
+
+### Health Check
+```bash
+curl http://localhost:3000/health
+```
+
+Response:
+```json
+{
+  "status": "healthy",
+  "service": "Mika AI Dialogue Platform",
+  "version": "200.0.0",
+  "timestamp": "2024-01-01T00:00:00.000Z"
+}
+```
+
+### Logs
+Server logs are printed to stdout. In production, redirect to a file:
+
+```bash
+npm start > mika.log 2>&1
+```
+
+## 🚢 Production Deployment
+
+### Using PM2
+
+```bash
+npm install -g pm2
+pm2 start src/index.js --name mika-ai
+pm2 save
+pm2 startup
+```
+
+### Using Docker (create your own Dockerfile)
+
+```dockerfile
+FROM node:18-alpine
+WORKDIR /app
+COPY package*.json ./
+RUN npm ci --production
+COPY . .
+RUN npm run init-db
+EXPOSE 3000
+CMD ["npm", "start"]
+```
+
+### Nginx Reverse Proxy
+
+```nginx
+server {
+    listen 80;
+    server_name your-domain.com;
+
+    location / {
+        proxy_pass http://localhost:3000;
+        proxy_http_version 1.1;
+        proxy_set_header Upgrade $http_upgrade;
+        proxy_set_header Connection 'upgrade';
+        proxy_set_header Host $host;
+        proxy_cache_bypass $http_upgrade;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+    }
+}
+```
+
+## 📝 License
+
+MIT
+
+## 🤝 Support
+
+For issues and questions:
+1. Check this README
+2. Review server logs
+3. Check Aurora platform logs
+4. Verify newapi status
+
+## 🔄 Updates
+
+To update the system:
+1. Backup your database: `cp data/mika.db data/mika.db.backup`
+2. Pull new code
+3. Install dependencies: `npm install`
+4. Restart server
+
+## 📚 Additional Notes
+
+### Token Estimation
+The system attempts to get precise token counts from:
+1. newapi completion response `usage.total_tokens`
+2. newapi `/tokenize` endpoint (if available)
+3. Fallback: Rough estimation (~4 chars per token)
+
+### Admin User
+- The admin user (`admin@example.com`) is local only
+- Admin users do NOT trigger billing
+- Admin can use chat without Aurora OAuth2
+
+### Data Persistence
+- All conversations and messages are stored in SQLite
+- Frontend does NOT use localStorage or IndexedDB for chat data
+- Conversation history is always loaded from server
+
+### Rate Limiting
+- Uses token bucket algorithm for smooth rate limiting
+- Per-user and per-IP limits
+- Configurable via admin panel
+- Limits apply to `/api/*` and `/auth/*` endpoints
+
+---
+
+**Mika AI Dialogue Platform V200** - A complete, production-ready AI chat platform with Aurora integration and dual-ledger billing.

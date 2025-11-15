@@ -1,698 +1,612 @@
 <!DOCTYPE html>
-<html lang="zh-CN">
+<html lang="en">
 <head>
-  <meta charset="UTF-8" />
-  <title>Mika AI Dialogue Station - 管理后台</title>
-  <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <link rel="stylesheet" href="../assets/theme.css" />
-  <style>
-    body {
-      padding: 2rem;
-      display: flex;
-      flex-direction: column;
-      gap: 1.5rem;
-    }
-    header {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-    }
-    nav {
-      display: flex;
-      gap: 0.75rem;
-      flex-wrap: wrap;
-    }
-    nav button {
-      padding: 0.5rem 1rem;
-      border-radius: 999px;
-      font-size: 0.95rem;
-    }
-    nav button.active {
-      box-shadow: 0 12px 24px rgba(92,74,191,0.25);
-    }
-    section.card {
-      display: none;
-    }
-    section.card.active {
-      display: block;
-    }
-    form .field {
-      margin-bottom: 1rem;
-    }
-    form label {
-      display: block;
-      font-weight: 600;
-      margin-bottom: 0.5rem;
-    }
-    table { 
-      width: 100%;
-      border-collapse: collapse;
-    }
-    table th, table td {
-      padding: 0.75rem;
-      border-bottom: 1px solid rgba(140,122,230,0.12);
-      text-align: left;
-    }
-    .muted {
-      color: var(--muted);
-    }
-    .models-actions {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      gap: 0.75rem;
-      margin-bottom: 1rem;
-    }
-    .models-actions input[type="text"] {
-      padding: 0.55rem 0.85rem;
-      border-radius: 14px;
-      border: 1px solid rgba(140,122,230,0.25);
-      min-width: 220px;
-    }
-    .model-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
-      gap: 1rem;
-      margin-bottom: 1.5rem;
-    }
-    .model-card {
-      background: rgba(255, 255, 255, 0.92);
-      border-radius: 18px;
-      padding: 1rem;
-      border: 1px solid rgba(140,122,230,0.18);
-      display: flex;
-      flex-direction: column;
-      gap: 0.65rem;
-      box-shadow: 0 12px 30px rgba(92, 74, 191, 0.08);
-    }
-    .model-card header {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 0.5rem;
-    }
-    .model-card header span {
-      font-weight: 600;
-    }
-    .model-card header input[type="checkbox"] {
-      width: 18px;
-      height: 18px;
-    }
-    .model-card .model-toggle {
-      display: flex;
-      align-items: center;
-      gap: 0.5rem;
-      font-weight: 600;
-    }
-    .model-card .description {
-      font-size: 0.82rem;
-      color: var(--muted);
-      min-height: 2.4em;
-    }
-    .model-card .alias-input {
-      padding: 0.45rem 0.75rem;
-      border-radius: 12px;
-      border: 1px solid rgba(140,122,230,0.2);
-    }
-    #login-card {
-      max-width: 420px;
-      margin: 4rem auto;
-    }
-  </style>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mika AI - Admin Panel</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            --primary-color: #2563eb;
+            --primary-hover: #1d4ed8;
+            --success-color: #10b981;
+            --danger-color: #ef4444;
+            --warning-color: #f59e0b;
+            --bg-primary: #ffffff;
+            --bg-secondary: #f9fafb;
+            --text-primary: #111827;
+            --text-secondary: #6b7280;
+            --border-color: #e5e7eb;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            background: var(--bg-secondary);
+            color: var(--text-primary);
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+
+        /* Header */
+        .header {
+            background: var(--bg-primary);
+            border-bottom: 1px solid var(--border-color);
+            padding: 20px 0;
+            margin-bottom: 30px;
+        }
+
+        .header-content {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 0 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .header h1 {
+            font-size: 24px;
+            font-weight: 600;
+        }
+
+        .header-actions {
+            display: flex;
+            gap: 12px;
+            align-items: center;
+        }
+
+        /* Login Screen */
+        .login-container {
+            max-width: 400px;
+            margin: 100px auto;
+            padding: 40px;
+            background: var(--bg-primary);
+            border-radius: 12px;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+        }
+
+        .login-container h2 {
+            margin-bottom: 24px;
+            text-align: center;
+        }
+
+        /* Tabs */
+        .tabs {
+            display: flex;
+            gap: 4px;
+            border-bottom: 2px solid var(--border-color);
+            margin-bottom: 24px;
+        }
+
+        .tab {
+            padding: 12px 24px;
+            background: none;
+            border: none;
+            border-bottom: 2px solid transparent;
+            cursor: pointer;
+            font-size: 15px;
+            font-weight: 500;
+            color: var(--text-secondary);
+            transition: all 0.2s;
+            margin-bottom: -2px;
+        }
+
+        .tab:hover {
+            color: var(--text-primary);
+        }
+
+        .tab.active {
+            color: var(--primary-color);
+            border-bottom-color: var(--primary-color);
+        }
+
+        .tab:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .tab-content {
+            display: none;
+        }
+
+        .tab-content.active {
+            display: block;
+        }
+
+        /* Cards */
+        .card {
+            background: var(--bg-primary);
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            padding: 24px;
+            margin-bottom: 20px;
+        }
+
+        .card h3 {
+            font-size: 18px;
+            margin-bottom: 16px;
+        }
+
+        /* Form */
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        .form-group label {
+            display: block;
+            font-weight: 500;
+            margin-bottom: 8px;
+            font-size: 14px;
+        }
+
+        .form-group input,
+        .form-group select,
+        .form-group textarea {
+            width: 100%;
+            padding: 10px 12px;
+            border: 1px solid var(--border-color);
+            border-radius: 6px;
+            font-size: 14px;
+            font-family: inherit;
+        }
+
+        .form-group input:focus,
+        .form-group select:focus,
+        .form-group textarea:focus {
+            outline: none;
+            border-color: var(--primary-color);
+        }
+
+        .form-group small {
+            display: block;
+            margin-top: 4px;
+            color: var(--text-secondary);
+            font-size: 13px;
+        }
+
+        /* Buttons */
+        .btn {
+            padding: 10px 20px;
+            border: none;
+            border-radius: 6px;
+            font-size: 14px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .btn-primary {
+            background: var(--primary-color);
+            color: white;
+        }
+
+        .btn-primary:hover {
+            background: var(--primary-hover);
+        }
+
+        .btn-success {
+            background: var(--success-color);
+            color: white;
+        }
+
+        .btn-danger {
+            background: var(--danger-color);
+            color: white;
+        }
+
+        .btn-secondary {
+            background: var(--bg-secondary);
+            color: var(--text-primary);
+            border: 1px solid var(--border-color);
+        }
+
+        .btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        /* Status */
+        .status {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 4px 12px;
+            border-radius: 12px;
+            font-size: 13px;
+            font-weight: 500;
+        }
+
+        .status.success {
+            background: #d1fae5;
+            color: #065f46;
+        }
+
+        .status.error {
+            background: #fee2e2;
+            color: #991b1b;
+        }
+
+        .status.warning {
+            background: #fef3c7;
+            color: #92400e;
+        }
+
+        /* Alert */
+        .alert {
+            padding: 12px 16px;
+            border-radius: 6px;
+            margin-bottom: 20px;
+        }
+
+        .alert.info {
+            background: #dbeafe;
+            color: #1e40af;
+            border: 1px solid #93c5fd;
+        }
+
+        .alert.success {
+            background: #d1fae5;
+            color: #065f46;
+            border: 1px solid #6ee7b7;
+        }
+
+        .alert.error {
+            background: #fee2e2;
+            color: #991b1b;
+            border: 1px solid #fca5a5;
+        }
+
+        /* Table */
+        table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        table th,
+        table td {
+            padding: 12px;
+            text-align: left;
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        table th {
+            font-weight: 600;
+            background: var(--bg-secondary);
+        }
+
+        table tr:hover {
+            background: var(--bg-secondary);
+        }
+
+        /* Loading */
+        .loading {
+            text-align: center;
+            padding: 40px;
+            color: var(--text-secondary);
+        }
+
+        .spinner {
+            display: inline-block;
+            width: 40px;
+            height: 40px;
+            border: 4px solid var(--border-color);
+            border-top-color: var(--primary-color);
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        .hidden {
+            display: none !important;
+        }
+
+        .model-list {
+            max-height: 300px;
+            overflow-y: auto;
+            border: 1px solid var(--border-color);
+            border-radius: 6px;
+            padding: 8px;
+        }
+
+        .model-item {
+            padding: 8px;
+            margin-bottom: 4px;
+            border-radius: 4px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .model-item:hover {
+            background: var(--bg-secondary);
+        }
+
+        .model-item input[type="checkbox"] {
+            width: auto;
+        }
+
+        .log-entry {
+            font-size: 13px;
+            padding: 8px;
+            border-left: 3px solid var(--border-color);
+            margin-bottom: 8px;
+        }
+
+        .log-entry.success {
+            border-left-color: var(--success-color);
+            background: #f0fdf4;
+        }
+
+        .log-entry.error {
+            border-left-color: var(--danger-color);
+            background: #fef2f2;
+        }
+    </style>
 </head>
 <body>
-  <header>
-    <h1>Mika AI Dialogue Station · 管理后台</h1>
-    <button id="admin-logout">退出后台</button>
-  </header>
-  <div id="status-banner" class="alert"></div>
-  <div id="login-card" class="card hidden">
-    <h2>首次初始化登录</h2>
-    <p style="color:var(--muted);">使用 admin@example.com / admin/123456 完成首次配置，登录成功后系统将自动禁用密码登录。</p>
-    <form id="login-form">
-      <div class="field">
-        <label for="login-email">邮箱</label>
-        <input type="email" id="login-email" name="email" required value="admin@example.com" />
-      </div>
-      <div class="field">
-        <label for="login-password">密码</label>
-        <input type="password" id="login-password" name="password" required />
-      </div>
-      <button type="submit">登录并禁用密码</button>
-    </form>
-    <div id="oauth-tip" class="alert hidden" style="margin-top:1rem;">
-      管理员密码登录已禁用，请使用 Aurora OAuth2 登录：<br/>
-      <button onclick="window.location.href='/auth/login'" style="margin-top:0.5rem;">前往 OAuth 登录</button>
+    <!-- Login Screen -->
+    <div id="loginScreen" class="hidden">
+        <div class="login-container">
+            <h2>Admin Login</h2>
+            <form onsubmit="login(event)">
+                <div class="form-group">
+                    <label>Email</label>
+                    <input type="email" id="loginEmail" required placeholder="admin@example.com">
+                </div>
+                <div class="form-group">
+                    <label>Password</label>
+                    <input type="password" id="loginPassword" required>
+                </div>
+                <button type="submit" class="btn btn-primary" style="width: 100%">Login</button>
+            </form>
+            <div id="loginError" class="alert error hidden" style="margin-top: 16px"></div>
+        </div>
     </div>
-  </div>
 
-  <nav id="nav" class="hidden">
-    <button data-target="aurora" class="active">Aurora 配置</button>
-    <button data-target="newapi">newapi 配置</button>
-    <button data-target="models">模型管理</button>
-    <button data-target="billing">双账本</button>
-    <button data-target="ratelimit">限流策略</button>
-    <button data-target="logs">扣费日志</button>
-    <button data-target="users">用户管理</button>
-  </nav>
+    <!-- Admin Panel -->
+    <div id="adminPanel" class="hidden">
+        <div class="header">
+            <div class="header-content">
+                <h1>Mika AI - Admin Panel</h1>
+                <div class="header-actions">
+                    <span id="adminEmail" style="color: var(--text-secondary); font-size: 14px;"></span>
+                    <button class="btn btn-secondary" onclick="logout()">Logout</button>
+                </div>
+            </div>
+        </div>
 
-  <section id="section-aurora" class="card active">
-    <h2>Aurora OAuth2 配置</h2>
-    <form id="aurora-form">
-      <div class="field"><label>Base URL</label><input name="base_url" placeholder="https://aurora.example.com" required /></div>
-      <div class="field"><label>Client ID</label><input name="client_id" required /></div>
-      <div class="field"><label>Client Secret</label><input name="client_secret" required /></div>
-      <div class="field"><label>Authorization Endpoint</label><input name="authorization_endpoint" required /></div>
-      <div class="field"><label>Token Endpoint</label><input name="token_endpoint" required /></div>
-      <div class="field"><label>Userinfo Endpoint</label><input name="userinfo_endpoint" required /></div>
-      <div class="field"><label>Redirect URI</label><input name="redirect_uri" placeholder="https://dialogue.example.com/auth/callback" required /></div>
-      <button type="submit">保存配置</button>
-    </form>
-    <div class="alert" id="aurora-next"></div>
-  </section>
+        <div class="container">
+            <div class="tabs">
+                <button class="tab active" onclick="switchTab('aurora')">Aurora OAuth2</button>
+                <button class="tab" id="newapiTab" onclick="switchTab('newapi')" disabled>newapi Config</button>
+                <button class="tab" id="modelsTab" onclick="switchTab('models')" disabled>Models</button>
+                <button class="tab" id="agentTab" onclick="switchTab('agent')" disabled>Agent Pipeline</button>
+                <button class="tab" id="billingTab" onclick="switchTab('billing')" disabled>Billing</button>
+                <button class="tab" id="rateLimitTab" onclick="switchTab('rate-limit')" disabled>Rate Limit</button>
+                <button class="tab" id="logsTab" onclick="switchTab('logs')" disabled>Logs & Users</button>
+            </div>
 
-  <section id="section-newapi" class="card">
-    <h2>newapi 基础配置</h2>
-    <form id="newapi-form">
-      <div class="field"><label>Base URL</label><input name="base_url" required /></div>
-      <div class="field"><label>API Key</label><input name="api_key" required /></div>
-      <button type="submit">保存</button>
-    </form>
-  </section>
+            <!-- Aurora OAuth2 Config -->
+            <div id="aurora-tab" class="tab-content active">
+                <div class="card">
+                    <h3>Aurora Platform OAuth2 Configuration</h3>
+                    <div class="alert info">
+                        Configure Aurora OAuth2 first to enable other features. After saving, you must complete OAuth2 authorization.
+                    </div>
+                    <form onsubmit="saveAuroraConfig(event)">
+                        <div class="form-group">
+                            <label>Aurora Base URL</label>
+                            <input type="url" id="auroraBaseUrl" required placeholder="https://aurora.example.com">
+                            <small>Base URL of your Aurora Identity & Points platform</small>
+                        </div>
+                        <div class="form-group">
+                            <label>Client ID</label>
+                            <input type="text" id="auroraClientId" required>
+                            <small>OAuth2 Client ID from Aurora platform</small>
+                        </div>
+                        <div class="form-group">
+                            <label>Client Secret</label>
+                            <input type="text" id="auroraClientSecret" required>
+                            <small>OAuth2 Client Secret from Aurora platform</small>
+                        </div>
+                        <div class="form-group">
+                            <label>Redirect URI</label>
+                            <input type="url" id="auroraRedirectUri" required placeholder="http://localhost:3000/auth/callback">
+                            <small>Must match the redirect URI configured in Aurora</small>
+                        </div>
+                        <div class="form-group">
+                            <label>Service Key</label>
+                            <input type="text" id="auroraServiceKey" value="ai_generate">
+                            <small>Service key for billing API</small>
+                        </div>
+                        <button type="submit" class="btn btn-primary">Save Configuration</button>
+                    </form>
+                    <div id="auroraStatus" class="hidden" style="margin-top: 16px;"></div>
+                </div>
+            </div>
 
-  <section id="section-models" class="card">
-    <h2>模型管理</h2>
-    <div class="models-actions">
-      <button type="button" id="models-refresh">从 newapi 拉取模型</button>
-      <input type="text" id="manual-model-id" placeholder="手动输入模型 ID" />
-      <button type="button" class="ghost-btn" id="models-add-manual">添加自定义模型</button>
-      <span id="models-status" class="muted"></span>
+            <!-- newapi Config -->
+            <div id="newapi-tab" class="tab-content">
+                <div class="card">
+                    <h3>newapi Configuration</h3>
+                    <form onsubmit="saveNewapiConfig(event)">
+                        <div class="form-group">
+                            <label>newapi Base URL</label>
+                            <input type="url" id="newapiBaseUrl" required placeholder="https://newapi.example.com/v1">
+                        </div>
+                        <div class="form-group">
+                            <label>API Key</label>
+                            <input type="text" id="newapiApiKey" required>
+                            <small>The API key will be tested upon saving</small>
+                        </div>
+                        <button type="submit" class="btn btn-primary">Save & Test Configuration</button>
+                    </form>
+                    <div id="newapiStatus" class="hidden" style="margin-top: 16px;"></div>
+                </div>
+            </div>
+
+            <!-- Models Config -->
+            <div id="models-tab" class="tab-content">
+                <div class="card">
+                    <h3>AI Models Configuration</h3>
+                    <div class="form-group">
+                        <label>Default Chat Model</label>
+                        <input type="text" id="defaultModel" placeholder="gpt-4o-mini">
+                        <small>Model used for user conversations</small>
+                    </div>
+                    <div class="form-group">
+                        <label>Title Generation Model</label>
+                        <input type="text" id="titleGenerationModel" placeholder="gpt-4o-mini">
+                        <small>Model used to generate conversation titles (can be a cheaper/faster model)</small>
+                    </div>
+                    <div class="form-group">
+                        <label>Enabled Models</label>
+                        <button type="button" class="btn btn-secondary" onclick="loadAvailableModels()">Load Models from newapi</button>
+                        <div id="modelsList" class="model-list" style="margin-top: 12px;">
+                            <div class="loading">Click "Load Models" to fetch available models</div>
+                        </div>
+                    </div>
+                    <button class="btn btn-primary" onclick="saveModelsConfig()">Save Models Configuration</button>
+                    <div id="modelsStatus" class="hidden" style="margin-top: 16px;"></div>
+                </div>
+            </div>
+
+            <!-- Billing Config -->
+            <div id="billing-tab" class="tab-content">
+                <div class="card">
+                    <h3>Dual-Ledger Billing Configuration</h3>
+                    <div class="alert info">
+                        The system tracks token usage internally and deducts from Aurora when the threshold is reached.
+                    </div>
+                    <div class="form-group">
+                        <label>Billing Threshold (tokens)</label>
+                        <input type="number" id="thresholdTokens" value="10000" min="1000">
+                        <small>Number of tokens before triggering Aurora billing</small>
+                    </div>
+                    <div class="form-group">
+                        <label>Aurora Deduction Unit</label>
+                        <input type="number" id="auroraDeductionUnit" value="10" min="1">
+                        <small>Points to deduct per billing batch</small>
+                    </div>
+                    <button class="btn btn-primary" onclick="saveBillingConfig()">Save Billing Configuration</button>
+                    <div id="billingStatus" class="hidden" style="margin-top: 16px;"></div>
+                </div>
+            </div>
+
+            <!-- Agent Pipeline Config -->
+            <div id="agent-tab" class="tab-content">
+                <div class="card">
+                    <h3>Agent Pipeline Configuration</h3>
+                    <div class="alert info">
+                        Agent is a multi-model collaborative system with three layers: Submodels (Layer A), Normalize (Layer B), and Final Gemini (Layer C). Configure it to enable the "agent" model in user chat.
+                    </div>
+
+                    <div class="form-group">
+                        <label>
+                            <input type="checkbox" id="agentEnabled">
+                            Enable Agent Model
+                        </label>
+                        <small>When enabled, "Agent" will appear in user model selector</small>
+                    </div>
+
+                    <div class="form-group">
+                        <label>Layer A: Submodels (OpenAI format, parallel execution)</label>
+                        <div id="submodelsList" style="margin-bottom: 8px; padding: 12px; border: 1px solid var(--border-color); border-radius: 6px; background: var(--bg-secondary); max-height: 300px; overflow-y: auto;">
+                            <small>Loading available models...</small>
+                        </div>
+                        <small>Select multiple models to run in parallel. Each must end with "-openai".</small>
+                    </div>
+
+                    <div class="form-group">
+                        <label>Layer B: Normalize Model (OpenAI format with function calling)</label>
+                        <select id="normalizeModel">
+                            <option value="">Loading...</option>
+                        </select>
+                        <small>Model used to format and normalize submodel outputs. Must end with "-openai".</small>
+                    </div>
+
+                    <div class="form-group">
+                        <label>Layer C: Final Model (Gemini format with thinking)</label>
+                        <select id="finalModel">
+                            <option value="">Loading...</option>
+                        </select>
+                        <small>Gemini model with thinking and optional search. Must end with "-gemini".</small>
+                    </div>
+
+                    <div class="form-group">
+                        <label>Thinking Budget (tokens)</label>
+                        <input type="number" id="thinkingBudget" value="4096" min="1024" max="8192" step="1024">
+                        <small>Max tokens for Gemini thinking process (1024-8192)</small>
+                    </div>
+
+                    <div class="form-group">
+                        <label>
+                            <input type="checkbox" id="defaultSearchEnabled">
+                            Default Search Enabled
+                        </label>
+                        <small>Whether to enable Google Search by default in Agent mode (users can toggle)</small>
+                    </div>
+
+                    <button class="btn btn-primary" onclick="saveAgentConfig()">Save Agent Configuration</button>
+                    <div id="agentStatus" class="hidden" style="margin-top: 16px;"></div>
+                </div>
+            </div>
+
+            <!-- Rate Limit Config -->
+            <div id="rate-limit-tab" class="tab-content">
+                <div class="card">
+                    <h3>Rate Limiting Configuration</h3>
+                    <div class="form-group">
+                        <label>Time Window (milliseconds)</label>
+                        <input type="number" id="rateLimitWindow" value="60000" min="1000">
+                        <small>Rate limit time window (60000 = 1 minute)</small>
+                    </div>
+                    <div class="form-group">
+                        <label>Max Requests per Window</label>
+                        <input type="number" id="rateLimitMax" value="30" min="1">
+                    </div>
+                    <div class="form-group">
+                        <label>Max Concurrent Streams</label>
+                        <input type="number" id="rateLimitStreams" value="3" min="1">
+                    </div>
+                    <button class="btn btn-primary" onclick="saveRateLimitConfig()">Save Rate Limit Configuration</button>
+                    <div id="rateLimitStatus" class="hidden" style="margin-top: 16px;"></div>
+                </div>
+            </div>
+
+            <!-- Logs & Users -->
+            <div id="logs-tab" class="tab-content">
+                <div class="card">
+                    <h3>Billing Logs</h3>
+                    <button class="btn btn-secondary" onclick="loadBillingLogs()">Refresh Logs</button>
+                    <div id="billingLogsContainer" style="margin-top: 16px;">
+                        <div class="loading">Click "Refresh Logs" to load billing logs</div>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <h3>Users</h3>
+                    <button class="btn btn-secondary" onclick="loadUsers()">Refresh Users</button>
+                    <div id="usersContainer" style="margin-top: 16px;">
+                        <div class="loading">Click "Refresh Users" to load user list</div>
+                    </div>
+                </div>
+            </div>
+        </div>
     </div>
-    <div id="models-list" class="model-grid"></div>
-    <form id="models-form">
-      <div class="field">
-        <label>默认模型</label>
-        <select name="default_model" id="default-model-select">
-          <option value="">未设置</option>
-        </select>
-      </div>
-      <button type="submit">保存模型设置</button>
-    </form>
-  </section>
 
-  <section id="section-billing" class="card">
-    <h2>双账本计费</h2>
-    <form id="billing-form">
-      <div class="field"><label>触发阈值（tokens）</label><input name="billing_threshold_tokens" type="number" min="1" value="10" /></div>
-      <div class="field"><label>Aurora service_key</label><input name="aurora_service_key" value="ai_generate" /></div>
-      <div class="field"><label>Aurora 扣费单位</label><input name="aurora_deduction_unit" type="number" min="1" value="10" /></div>
-      <button type="submit">保存</button>
-    </form>
-  </section>
-
-  <section id="section-ratelimit" class="card">
-    <h2>限流策略</h2>
-    <form id="ratelimit-form">
-      <div class="field"><label>用户每分钟请求数</label><input name="per_minute" type="number" value="30" /></div>
-      <div class="field"><label>用户并发流数量</label><input name="concurrent_streams" type="number" value="3" /></div>
-      <div class="field"><label>IP 每分钟请求数</label><input name="ip_per_minute" type="number" value="120" /></div>
-      <button type="submit">保存</button>
-    </form>
-  </section>
-
-  <section id="section-logs" class="card">
-    <h2>扣费日志</h2>
-    <div id="logs-table"></div>
-  </section>
-
-  <section id="section-users" class="card">
-    <h2>用户管理</h2>
-    <div id="users-table"></div>
-  </section>
-
-  <script>
-    const nav = document.getElementById('nav');
-    const statusBanner = document.getElementById('status-banner');
-    const sections = document.querySelectorAll('section.card');
-    const loginCard = document.getElementById('login-card');
-    const loginForm = document.getElementById('login-form');
-    const oauthTip = document.getElementById('oauth-tip');
-    const modelsList = document.getElementById('models-list');
-    const modelsStatus = document.getElementById('models-status');
-    const manualModelInput = document.getElementById('manual-model-id');
-    const addManualBtn = document.getElementById('models-add-manual');
-    const modelsRefreshBtn = document.getElementById('models-refresh');
-    const modelsForm = document.getElementById('models-form');
-    const defaultModelSelect = document.getElementById('default-model-select');
-
-    let availableModels = [];
-    let modelState = { enabled: new Set(), aliases: {}, default_model: '' };
-    let modelConfigInitialized = false;
-
-    function setModelsStatus(text, type = 'info') {
-      if (!modelsStatus) return;
-      modelsStatus.textContent = text || '';
-      modelsStatus.dataset.state = type;
-      if (type === 'error') {
-        modelsStatus.style.color = '#c0392b';
-      } else if (type === 'success') {
-        modelsStatus.style.color = 'var(--accent-strong)';
-      } else if (type === 'warning') {
-        modelsStatus.style.color = '#d35400';
-      } else {
-        modelsStatus.style.color = 'var(--muted)';
-      }
-    }
-
-    function updateModelsSummary() {
-      if (!modelsStatus || modelsStatus.dataset.state === 'error') return;
-      if (modelState.enabled.size === 0) {
-        setModelsStatus('尚未启用模型，保存后用户将无法对话', 'warning');
-        return;
-      }
-      const defaultName = modelState.default_model
-        ? (modelState.aliases[modelState.default_model] || modelState.default_model)
-        : '未设置';
-      const suffix = modelState.default_model ? `，默认模型：${defaultName}` : '，默认模型尚未设置';
-      setModelsStatus(`已启用 ${modelState.enabled.size} 个模型${suffix}`, 'info');
-    }
-
-    function ensureDefaultInEnabled() {
-      if (modelState.default_model) {
-        modelState.enabled.add(modelState.default_model);
-      }
-    }
-
-    function applyModelConfig(cfg = {}) {
-      modelState = {
-        enabled: new Set(Array.isArray(cfg.enabled_models) ? cfg.enabled_models : []),
-        aliases: { ...(cfg.model_aliases || {}) },
-        default_model: cfg.default_model || '',
-      };
-      ensureDefaultInEnabled();
-      modelConfigInitialized = true;
-      renderModelList();
-    }
-
-    function updateDefaultSelect(models) {
-      if (!defaultModelSelect) return;
-      const enabledModels = models.filter((model) => modelState.enabled.has(model.id));
-      const currentDefault = modelState.default_model;
-      defaultModelSelect.innerHTML = '';
-      const blank = document.createElement('option');
-      blank.value = '';
-      blank.textContent = '未设置';
-      defaultModelSelect.appendChild(blank);
-      enabledModels.forEach((model) => {
-        const opt = document.createElement('option');
-        opt.value = model.id;
-        opt.textContent = modelState.aliases[model.id] || model.id;
-        defaultModelSelect.appendChild(opt);
-      });
-      if (currentDefault && modelState.enabled.has(currentDefault)) {
-        defaultModelSelect.value = currentDefault;
-      } else {
-        defaultModelSelect.value = '';
-        if (currentDefault && !modelState.enabled.has(currentDefault)) {
-          modelState.default_model = '';
-        }
-      }
-    }
-
-    function renderModelList() {
-      if (!modelsList) return;
-      ensureDefaultInEnabled();
-      const aggregate = [...availableModels];
-      modelState.enabled.forEach((id) => {
-        if (!aggregate.some((item) => item.id === id)) {
-          aggregate.push({ id, description: '自定义模型（未在 newapi 列表中）', owned_by: 'manual', custom: true });
-        }
-      });
-      aggregate.sort((a, b) => a.id.localeCompare(b.id));
-      modelsList.innerHTML = '';
-      if (aggregate.length === 0) {
-        const empty = document.createElement('p');
-        empty.className = 'muted';
-        empty.textContent = '尚未加载模型，请先刷新或添加自定义模型。';
-        modelsList.appendChild(empty);
-      } else {
-        const frag = document.createDocumentFragment();
-        aggregate.forEach((model) => {
-          const card = document.createElement('div');
-          card.className = 'model-card';
-          const header = document.createElement('header');
-          const toggle = document.createElement('label');
-          toggle.className = 'model-toggle';
-          const checkbox = document.createElement('input');
-          checkbox.type = 'checkbox';
-          checkbox.dataset.model = model.id;
-          checkbox.checked = modelState.enabled.has(model.id);
-          const idSpan = document.createElement('span');
-          idSpan.textContent = model.id;
-          toggle.appendChild(checkbox);
-          toggle.appendChild(idSpan);
-          header.appendChild(toggle);
-          const origin = document.createElement('span');
-          origin.className = 'muted';
-          origin.style.fontSize = '0.75rem';
-          origin.textContent = model.custom ? '自定义' : (model.owned_by || '');
-          header.appendChild(origin);
-          card.appendChild(header);
-          const desc = document.createElement('div');
-          desc.className = 'description';
-          desc.textContent = model.description || (model.custom ? '自定义模型（未在 newapi 列表中）' : '—');
-          card.appendChild(desc);
-          const aliasLabel = document.createElement('label');
-          aliasLabel.className = 'muted';
-          aliasLabel.style.fontSize = '0.75rem';
-          aliasLabel.textContent = '别名（可选）';
-          card.appendChild(aliasLabel);
-          const aliasInput = document.createElement('input');
-          aliasInput.type = 'text';
-          aliasInput.className = 'alias-input';
-          aliasInput.dataset.alias = model.id;
-          aliasInput.value = modelState.aliases[model.id] || '';
-          card.appendChild(aliasInput);
-
-          checkbox.addEventListener('change', () => {
-            if (checkbox.checked) {
-              modelState.enabled.add(model.id);
-            } else {
-              modelState.enabled.delete(model.id);
-              if (modelState.default_model === model.id) {
-                modelState.default_model = '';
-              }
-            }
-            renderModelList();
-          });
-
-          aliasInput.addEventListener('input', () => {
-            const value = aliasInput.value.trim();
-            if (value) {
-              modelState.aliases[model.id] = value;
-            } else {
-              delete modelState.aliases[model.id];
-            }
-          });
-
-          frag.appendChild(card);
-        });
-        modelsList.appendChild(frag);
-      }
-      updateDefaultSelect(aggregate);
-      updateModelsSummary();
-    }
-
-    async function refreshModels(silent = false) {
-      try {
-        const res = await fetch('/admin/api/models/available');
-        const payload = await res.json();
-        if (!res.ok) {
-          throw new Error(payload.message || '无法加载模型');
-        }
-        availableModels = payload.data || [];
-        if (!modelConfigInitialized && payload.config) {
-          applyModelConfig(payload.config);
-        } else {
-          renderModelList();
-        }
-        if (!silent) {
-          setModelsStatus(`已从 newapi 拉取 ${availableModels.length} 个模型`, 'success');
-          showStatus('模型列表已刷新', 'success');
-        } else if (availableModels.length === 0) {
-          setModelsStatus('newapi 未返回模型，请稍后刷新', 'warning');
-        } else {
-          updateModelsSummary();
-        }
-      } catch (error) {
-        setModelsStatus(error.message || '无法加载模型', 'error');
-        if (!silent) {
-          showStatus('拉取模型失败：' + (error.message || ''), 'error');
-        }
-      }
-    }
-
-    nav.addEventListener('click', (event) => {
-      if (event.target.tagName !== 'BUTTON') return;
-      nav.querySelectorAll('button').forEach((btn) => btn.classList.remove('active'));
-      event.target.classList.add('active');
-      sections.forEach((section) => section.classList.remove('active'));
-      const target = event.target.dataset.target;
-      document.getElementById(`section-${target}`).classList.add('active');
-      if (target === 'logs') {
-        loadLogs();
-      }
-      if (target === 'users') {
-        loadUsers();
-      }
-      if (target === 'models') {
-        refreshModels(true);
-      }
-    });
-
-    function showStatus(message, type = 'info') {
-      statusBanner.textContent = message;
-      statusBanner.className = 'alert ' + (type === 'error' ? 'danger' : type === 'success' ? 'success' : '');
-    }
-
-    async function fetchSession() {
-      const res = await fetch('/admin/api/session');
-      if (res.status === 403) {
-        await setupLogin();
-        return null;
-      }
-      const data = await res.json();
-      nav.classList.remove('hidden');
-      loginCard.classList.add('hidden');
-      await loadConfig();
-      await refreshModels(true);
-      if (!data.aurora_ready) {
-        showStatus('请先填写 Aurora OAuth2 配置并完成授权', 'error');
-        nav.querySelectorAll('button').forEach((btn) => {
-          if (btn.dataset.target !== 'aurora') {
-            btn.disabled = true;
-            btn.classList.remove('active');
-          }
-        });
-        document.getElementById('section-aurora').classList.add('active');
-      } else {
-        showStatus('Aurora 授权就绪，可以进行全部配置', 'success');
-        nav.querySelectorAll('button').forEach((btn) => btn.disabled = false);
-      }
-      return data;
-    }
-
-    async function setupLogin() {
-      loginCard.classList.remove('hidden');
-      nav.classList.add('hidden');
-      sections.forEach((section) => section.classList.remove('active'));
-      const statusRes = await fetch('/auth/password-status');
-      const status = await statusRes.json();
-      if (!status.enabled) {
-        oauthTip.classList.remove('hidden');
-        loginForm.classList.add('hidden');
-        showStatus('请通过 Aurora OAuth2 登录管理员账号', 'info');
-      } else {
-        oauthTip.classList.add('hidden');
-        loginForm.classList.remove('hidden');
-        showStatus('需要使用默认管理员账号完成初始化', 'info');
-      }
-    }
-
-    loginForm?.addEventListener('submit', async (event) => {
-      event.preventDefault();
-      const formData = new FormData(loginForm);
-      const res = await fetch('/auth/admin-password', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          email: formData.get('email') || document.getElementById('login-email').value,
-          password: formData.get('password') || document.getElementById('login-password').value,
-        }),
-      });
-      if (res.ok) {
-        await fetchSession();
-      } else {
-        showStatus('管理员密码验证失败或已禁用', 'error');
-      }
-    });
-
-    async function loadConfig() {
-      const res = await fetch('/admin/api/config');
-      if (!res.ok) return;
-      const data = await res.json();
-      const cfg = data.config;
-      Object.entries(cfg.aurora || {}).forEach(([k, v]) => {
-        const field = document.querySelector(`#aurora-form [name="${k}"]`);
-        if (field) field.value = v;
-      });
-      Object.entries(cfg.newapi || {}).forEach(([k, v]) => {
-        const field = document.querySelector(`#newapi-form [name="${k}"]`);
-        if (field) field.value = v;
-      });
-      applyModelConfig(cfg.newapi || {});
-      Object.entries(cfg.billing || {}).forEach(([k, v]) => {
-        const field = document.querySelector(`#billing-form [name="${k}"]`);
-        if (field) field.value = v;
-      });
-      Object.entries(cfg.rate_limit || {}).forEach(([k, v]) => {
-        const field = document.querySelector(`#ratelimit-form [name="${k}"]`);
-        if (field) field.value = v;
-      });
-      document.getElementById('aurora-next').textContent = '保存后请点击下方按钮前往 Aurora 授权登录。';
-    }
-
-    function postForm(formId, url, transform) {
-      const form = document.getElementById(formId);
-      if (!form) return;
-      form.addEventListener('submit', async (event) => {
-        event.preventDefault();
-        const formData = new FormData(form);
-        const body = {};
-        formData.forEach((value, key) => {
-          body[key] = value;
-        });
-        if (transform) transform(body);
-        const res = await fetch(url, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(body),
-        });
-        if (res.ok) {
-          showStatus('已保存', 'success');
-          if (url.includes('aurora')) {
-            document.getElementById('aurora-next').innerHTML = '配置已保存。<br/>下一步：<button onclick="window.location.href='/auth/login'">前往 Aurora OAuth 登录</button>';
-          }
-        } else {
-          showStatus('保存失败', 'error');
-        }
-      });
-    }
-
-    postForm('aurora-form', '/admin/api/config/aurora');
-    postForm('newapi-form', '/admin/api/config/newapi');
-    postForm('billing-form', '/admin/api/config/billing');
-    postForm('ratelimit-form', '/admin/api/config/rate-limit');
-
-    modelsRefreshBtn?.addEventListener('click', () => refreshModels());
-
-    function addManualModel() {
-      if (!manualModelInput) return;
-      const id = manualModelInput.value.trim();
-      if (!id) {
-        setModelsStatus('请输入有效的模型 ID', 'error');
-        return;
-      }
-      modelState.enabled.add(id);
-      if (!availableModels.some((model) => model.id === id)) {
-        availableModels.push({ id, description: '自定义模型（未在 newapi 列表中）', owned_by: 'manual', custom: true });
-      }
-      manualModelInput.value = '';
-      renderModelList();
-      setModelsStatus('已添加自定义模型', 'success');
-    }
-
-    addManualBtn?.addEventListener('click', addManualModel);
-    manualModelInput?.addEventListener('keydown', (event) => {
-      if (event.key === 'Enter') {
-        event.preventDefault();
-        addManualModel();
-      }
-    });
-
-    defaultModelSelect?.addEventListener('change', () => {
-      const value = defaultModelSelect.value;
-      if (value) {
-        modelState.enabled.add(value);
-        modelState.default_model = value;
-      } else {
-        modelState.default_model = '';
-      }
-      updateModelsSummary();
-    });
-
-    modelsForm?.addEventListener('submit', async (event) => {
-      event.preventDefault();
-      if (modelState.enabled.size === 0) {
-        setModelsStatus('请至少启用一个模型再保存', 'error');
-        showStatus('请至少启用一个模型再保存', 'error');
-        return;
-      }
-      const defaultValue = defaultModelSelect?.value || '';
-      if (defaultValue) {
-        modelState.enabled.add(defaultValue);
-        modelState.default_model = defaultValue;
-      } else {
-        modelState.default_model = '';
-      }
-      const cleanedAliases = {};
-      Object.entries(modelState.aliases).forEach(([key, value]) => {
-        if (value && value.trim()) {
-          cleanedAliases[key] = value.trim();
-        }
-      });
-      modelState.aliases = { ...cleanedAliases };
-      const body = {
-        enabled_models: Array.from(modelState.enabled).sort(),
-        model_aliases: modelState.aliases,
-        default_model: modelState.default_model,
-      };
-      const res = await fetch('/admin/api/config/models', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(body),
-      });
-      if (res.ok) {
-        renderModelList();
-        setModelsStatus('模型设置已保存', 'success');
-        showStatus('模型设置已保存', 'success');
-      } else {
-        setModelsStatus('模型设置保存失败', 'error');
-        showStatus('模型设置保存失败', 'error');
-      }
-    });
-
-    async function loadLogs() {
-      const res = await fetch('/admin/api/billing/logs');
-      if (!res.ok) return;
-      const data = await res.json();
-      const table = [`<table><thead><tr><th>时间</th><th>用户</th><th>tokens</th><th>状态</th><th>响应</th></tr></thead><tbody>`];
-      data.data.forEach((row) => {
-        table.push(`<tr><td>${row.created_at}</td><td>${row.email || '未知'}</td><td>${row.tokens_batch}</td><td>${row.success ? '<span class="badge">成功</span>' : '<span class="badge" style="background:rgba(231,76,60,0.2);color:#c0392b;">失败</span>'}</td><td><code style="font-size:0.75rem;">${row.aurora_response_code}</code></td></tr>`);
-      });
-      table.push('</tbody></table>');
-      document.getElementById('logs-table').innerHTML = table.join('');
-    }
-
-    async function loadUsers() {
-      const res = await fetch('/admin/api/users');
-      if (!res.ok) return;
-      const data = await res.json();
-      const table = [`<table><thead><tr><th>ID</th><th>Email</th><th>Aurora ID</th><th>管理员</th><th>冻结</th><th>操作</th></tr></thead><tbody>`];
-      data.data.forEach((user) => {
-        table.push(`<tr><td>${user.id}</td><td>${user.email}</td><td>${user.aurora_user_id || ''}</td><td>${user.is_admin ? '是' : '否'}</td><td>${user.is_blocked ? '是' : '否'}</td><td><button data-user="${user.id}" data-block="${user.is_blocked ? 0 : 1}">${user.is_blocked ? '解除冻结' : '冻结'}</button></td></tr>`);
-      });
-      table.push('</tbody></table>');
-      const container = document.getElementById('users-table');
-      container.innerHTML = table.join('');
-      container.querySelectorAll('button').forEach((btn) => {
-        btn.addEventListener('click', async () => {
-          await fetch(`/admin/api/users/${btn.dataset.user}/block`, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ blocked: Number(btn.dataset.block) === 1 }),
-          });
-          loadUsers();
-        });
-      });
-    }
-
-    document.getElementById('admin-logout').addEventListener('click', async () => {
-      await fetch('/auth/logout', { method: 'POST' });
-      window.location.href = '/auth/login';
-    });
-
-    fetchSession();
-  </script>
+    <script src="admin.js"></script>
 </body>
 </html>

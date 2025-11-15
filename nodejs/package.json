@@ -1,29 +1,43 @@
 {
   "name": "mika-ai-dialogue-station",
   "version": "200.0.0",
-  "description": "Mika AI Dialogue Station Node.js backend and frontends integrated with Aurora platform and newapi.",
+  "description": "Mika AI Dialogue Station - Full-stack AI chat platform with Aurora Identity & newapi integration, dual-ledger billing system",
   "main": "src/index.js",
   "type": "module",
   "scripts": {
     "start": "node src/index.js",
     "dev": "node --watch src/index.js",
-    "migrate": "node src/db/migrate.js"
+    "init-db": "node src/db/init.js"
   },
+  "keywords": [
+    "ai",
+    "chat",
+    "oauth2",
+    "billing",
+    "aurora",
+    "newapi"
+  ],
+  "author": "Mika AI Platform",
+  "license": "MIT",
   "dependencies": {
     "bcryptjs": "^2.4.3",
-    "connect-sqlite3": "^0.9.0",
+    "better-sqlite3": "^9.4.5",
     "cookie-parser": "^1.4.6",
+    "cors": "^2.8.5",
     "dotenv": "^16.4.5",
+    "eventsource-parser": "^1.1.2",
     "express": "^4.19.2",
+    "express-rate-limit": "^7.1.5",
     "express-session": "^1.17.3",
-    "marked": "^9.1.6",
     "highlight.js": "^11.9.0",
+    "mammoth": "^1.11.0",
+    "marked": "^9.1.6",
     "multer": "^1.4.5-lts.1",
     "nanoid": "^4.0.2",
     "node-fetch": "^3.3.2",
-    "sqlite": "^5.2.4",
-    "better-sqlite3": "^9.4.5",
-    "eventsource-parser": "^1.1.2"
+    "uuid": "^9.0.1"
   },
-  "devDependencies": {}
+  "engines": {
+    "node": ">=18.0.0"
+  }
 }
