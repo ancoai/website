@@ -48,8 +48,8 @@ app.use(session({
 }));
 
 // Rate limiting (applied globally except for static files)
+// Auth routes are excluded to avoid breaking login flows when users hit limits elsewhere.
 app.use('/api', rateLimiter);
-app.use('/auth', rateLimiter);
 app.use('/admin/api', rateLimiter);
 
 // API Routes

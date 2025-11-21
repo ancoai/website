@@ -22,7 +22,9 @@ setInterval(() => {
  * Rate limiter using token bucket algorithm
  */
 export function rateLimiter(req, res, next) {
-    const config = configService.getRateLimitConfig();
+    const rawConfig = configService.getRateLimitConfig();
+    const windowMs = Math.max(1000, Number(rawConfig.windowMs) || 60000);
+    const maxRequests = Math.max(5, Number(rawConfig.maxRequests) || 30);
     const userId = req.session?.userId || req.ip;
     const key = `user:${userId}`;
 
@@ -33,7 +35,7 @@ export function rateLimiter(req, res, next) {
 
     if (!limitData) {
         limitData = {
-            tokens: config.maxRequests,
+            tokens: maxRequests,
             lastRefill: now
         };
         userLimits.set(key, limitData);
@@ -41,18 +43,20 @@ export function rateLimiter(req, res, next) {
 
     // Refill tokens based on time passed
     const timePassed = now - limitData.lastRefill;
-    const tokensToAdd = (timePassed / config.windowMs) * config.maxRequests;
+    const tokensToAdd = (timePassed / windowMs) * maxRequests;
 
-    limitData.tokens = Math.min(config.maxRequests, limitData.tokens + tokensToAdd);
+    limitData.tokens = Math.min(maxRequests, limitData.tokens + tokensToAdd);
     limitData.lastRefill = now;
 
     // Check if request can proceed
     if (limitData.tokens < 1) {
-        const retryAfter = Math.ceil((1 - limitData.tokens) / config.maxRequests * config.windowMs / 1000);
+        const retryAfter = Math.ceil((1 - limitData.tokens) / maxRequests * windowMs / 1000);
+
+        res.setHeader('Retry-After', retryAfter);
 
         return res.status(429).json({
-            error: 'Too Many Requests',
-            message: 'Rate limit exceeded. Please try again later.',
+            error: '请求过多',
+            message: '超出速率限制。请稍后再试。',
             retryAfter: retryAfter
         });
     }
@@ -67,16 +71,18 @@ export function rateLimiter(req, res, next) {
  * Stream concurrency limiter
  */
 export function streamLimiter(req, res, next) {
-    const config = configService.getRateLimitConfig();
+    const rawConfig = configService.getRateLimitConfig();
+    const maxConcurrentStreams = Math.max(1, Number(rawConfig.maxConcurrentStreams) || 3);
     const userId = req.session?.userId || req.ip;
     const key = `stream:${userId}`;
 
     const currentCount = userStreamCounts.get(key) || 0;
 
-    if (currentCount >= config.maxConcurrentStreams) {
+    if (currentCount >= maxConcurrentStreams) {
+        res.setHeader('Retry-After', 1);
         return res.status(429).json({
-            error: 'Too Many Concurrent Streams',
-            message: `You can only have ${config.maxConcurrentStreams} concurrent chat streams.`
+            error: '请求过多',
+            message: `最多只能同时进行 ${maxConcurrentStreams} 个对话流。`
         });
     }
 
