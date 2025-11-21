@@ -1,0 +1,49 @@
+{
+  "name": "PHP Fullstack + Node",
+  "image": "mcr.microsoft.com/devcontainers/base:ubuntu-22.04",
+
+  "features": {
+    // PHP + 常用扩展（核心）
+    "ghcr.io/devcontainers/features/php:1": {
+      "version": "8.1",             // ← 你想改成 8.2 / 8.3 也可以
+      "installComposer": true,
+      "extensions": [
+        "curl",
+        "mbstring",
+        "pdo_mysql",
+        "pdo_sqlite",
+        "sqlite3",
+        "zip",
+        "intl",
+        "openssl",
+        "xml",
+        "gd",
+        "dom",
+        "simplexml",
+        "ctype",
+        "json",
+        "tokenizer",
+        "fileinfo",
+        "bcmath"
+      ]
+    },
+    
+    // Node.js（你喜欢哪个就填哪个）
+    "ghcr.io/devcontainers/features/node:1": {
+      "version": "20"
+    }
+  },
+
+  // 安装一些必要工具
+  "postCreateCommand": 
+    "sudo apt update && sudo apt install -y unzip git && php -m && php -v && node -v && composer --version",
+
+  "customizations": {
+    "vscode": {
+      "extensions": [
+        "bmewburn.vscode-intelephense-client",
+        "esbenp.prettier-vscode"
+      ]
+    }
+  }
+}

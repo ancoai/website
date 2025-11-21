@@ -1,0 +1,612 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mika AI - Admin Panel</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            --primary-color: #2563eb;
+            --primary-hover: #1d4ed8;
+            --success-color: #10b981;
+            --danger-color: #ef4444;
+            --warning-color: #f59e0b;
+            --bg-primary: #ffffff;
+            --bg-secondary: #f9fafb;
+            --text-primary: #111827;
+            --text-secondary: #6b7280;
+            --border-color: #e5e7eb;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            background: var(--bg-secondary);
+            color: var(--text-primary);
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+
+        /* Header */
+        .header {
+            background: var(--bg-primary);
+            border-bottom: 1px solid var(--border-color);
+            padding: 20px 0;
+            margin-bottom: 30px;
+        }
+
+        .header-content {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 0 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .header h1 {
+            font-size: 24px;
+            font-weight: 600;
+        }
+
+        .header-actions {
+            display: flex;
+            gap: 12px;
+            align-items: center;
+        }
+
+        /* Login Screen */
+        .login-container {
+            max-width: 400px;
+            margin: 100px auto;
+            padding: 40px;
+            background: var(--bg-primary);
+            border-radius: 12px;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+        }
+
+        .login-container h2 {
+            margin-bottom: 24px;
+            text-align: center;
+        }
+
+        /* Tabs */
+        .tabs {
+            display: flex;
+            gap: 4px;
+            border-bottom: 2px solid var(--border-color);
+            margin-bottom: 24px;
+        }
+
+        .tab {
+            padding: 12px 24px;
+            background: none;
+            border: none;
+            border-bottom: 2px solid transparent;
+            cursor: pointer;
+            font-size: 15px;
+            font-weight: 500;
+            color: var(--text-secondary);
+            transition: all 0.2s;
+            margin-bottom: -2px;
+        }
+
+        .tab:hover {
+            color: var(--text-primary);
+        }
+
+        .tab.active {
+            color: var(--primary-color);
+            border-bottom-color: var(--primary-color);
+        }
+
+        .tab:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .tab-content {
+            display: none;
+        }
+
+        .tab-content.active {
+            display: block;
+        }
+
+        /* Cards */
+        .card {
+            background: var(--bg-primary);
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            padding: 24px;
+            margin-bottom: 20px;
+        }
+
+        .card h3 {
+            font-size: 18px;
+            margin-bottom: 16px;
+        }
+
+        /* Form */
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        .form-group label {
+            display: block;
+            font-weight: 500;
+            margin-bottom: 8px;
+            font-size: 14px;
+        }
+
+        .form-group input,
+        .form-group select,
+        .form-group textarea {
+            width: 100%;
+            padding: 10px 12px;
+            border: 1px solid var(--border-color);
+            border-radius: 6px;
+            font-size: 14px;
+            font-family: inherit;
+        }
+
+        .form-group input:focus,
+        .form-group select:focus,
+        .form-group textarea:focus {
+            outline: none;
+            border-color: var(--primary-color);
+        }
+
+        .form-group small {
+            display: block;
+            margin-top: 4px;
+            color: var(--text-secondary);
+            font-size: 13px;
+        }
+
+        /* Buttons */
+        .btn {
+            padding: 10px 20px;
+            border: none;
+            border-radius: 6px;
+            font-size: 14px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .btn-primary {
+            background: var(--primary-color);
+            color: white;
+        }
+
+        .btn-primary:hover {
+            background: var(--primary-hover);
+        }
+
+        .btn-success {
+            background: var(--success-color);
+            color: white;
+        }
+
+        .btn-danger {
+            background: var(--danger-color);
+            color: white;
+        }
+
+        .btn-secondary {
+            background: var(--bg-secondary);
+            color: var(--text-primary);
+            border: 1px solid var(--border-color);
+        }
+
+        .btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        /* Status */
+        .status {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 4px 12px;
+            border-radius: 12px;
+            font-size: 13px;
+            font-weight: 500;
+        }
+
+        .status.success {
+            background: #d1fae5;
+            color: #065f46;
+        }
+
+        .status.error {
+            background: #fee2e2;
+            color: #991b1b;
+        }
+
+        .status.warning {
+            background: #fef3c7;
+            color: #92400e;
+        }
+
+        /* Alert */
+        .alert {
+            padding: 12px 16px;
+            border-radius: 6px;
+            margin-bottom: 20px;
+        }
+
+        .alert.info {
+            background: #dbeafe;
+            color: #1e40af;
+            border: 1px solid #93c5fd;
+        }
+
+        .alert.success {
+            background: #d1fae5;
+            color: #065f46;
+            border: 1px solid #6ee7b7;
+        }
+
+        .alert.error {
+            background: #fee2e2;
+            color: #991b1b;
+            border: 1px solid #fca5a5;
+        }
+
+        /* Table */
+        table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        table th,
+        table td {
+            padding: 12px;
+            text-align: left;
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        table th {
+            font-weight: 600;
+            background: var(--bg-secondary);
+        }
+
+        table tr:hover {
+            background: var(--bg-secondary);
+        }
+
+        /* Loading */
+        .loading {
+            text-align: center;
+            padding: 40px;
+            color: var(--text-secondary);
+        }
+
+        .spinner {
+            display: inline-block;
+            width: 40px;
+            height: 40px;
+            border: 4px solid var(--border-color);
+            border-top-color: var(--primary-color);
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        .hidden {
+            display: none !important;
+        }
+
+        .model-list {
+            max-height: 300px;
+            overflow-y: auto;
+            border: 1px solid var(--border-color);
+            border-radius: 6px;
+            padding: 8px;
+        }
+
+        .model-item {
+            padding: 8px;
+            margin-bottom: 4px;
+            border-radius: 4px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .model-item:hover {
+            background: var(--bg-secondary);
+        }
+
+        .model-item input[type="checkbox"] {
+            width: auto;
+        }
+
+        .log-entry {
+            font-size: 13px;
+            padding: 8px;
+            border-left: 3px solid var(--border-color);
+            margin-bottom: 8px;
+        }
+
+        .log-entry.success {
+            border-left-color: var(--success-color);
+            background: #f0fdf4;
+        }
+
+        .log-entry.error {
+            border-left-color: var(--danger-color);
+            background: #fef2f2;
+        }
+    </style>
+</head>
+<body>
+    <!-- Login Screen -->
+    <div id="loginScreen" class="hidden">
+        <div class="login-container">
+            <h2>Admin Login</h2>
+            <form onsubmit="login(event)">
+                <div class="form-group">
+                    <label>Email</label>
+                    <input type="email" id="loginEmail" required placeholder="admin@example.com">
+                </div>
+                <div class="form-group">
+                    <label>Password</label>
+                    <input type="password" id="loginPassword" required>
+                </div>
+                <button type="submit" class="btn btn-primary" style="width: 100%">Login</button>
+            </form>
+            <div id="loginError" class="alert error hidden" style="margin-top: 16px"></div>
+        </div>
+    </div>
+
+    <!-- Admin Panel -->
+    <div id="adminPanel" class="hidden">
+        <div class="header">
+            <div class="header-content">
+                <h1>Mika AI - Admin Panel</h1>
+                <div class="header-actions">
+                    <span id="adminEmail" style="color: var(--text-secondary); font-size: 14px;"></span>
+                    <button class="btn btn-secondary" onclick="logout()">Logout</button>
+                </div>
+            </div>
+        </div>
+
+        <div class="container">
+            <div class="tabs">
+                <button class="tab active" onclick="switchTab('aurora')">Aurora OAuth2</button>
+                <button class="tab" id="newapiTab" onclick="switchTab('newapi')" disabled>newapi Config</button>
+                <button class="tab" id="modelsTab" onclick="switchTab('models')" disabled>Models</button>
+                <button class="tab" id="agentTab" onclick="switchTab('agent')" disabled>Agent Pipeline</button>
+                <button class="tab" id="billingTab" onclick="switchTab('billing')" disabled>Billing</button>
+                <button class="tab" id="rateLimitTab" onclick="switchTab('rate-limit')" disabled>Rate Limit</button>
+                <button class="tab" id="logsTab" onclick="switchTab('logs')" disabled>Logs & Users</button>
+            </div>
+
+            <!-- Aurora OAuth2 Config -->
+            <div id="aurora-tab" class="tab-content active">
+                <div class="card">
+                    <h3>Aurora Platform OAuth2 Configuration</h3>
+                    <div class="alert info">
+                        Configure Aurora OAuth2 first to enable other features. After saving, you must complete OAuth2 authorization.
+                    </div>
+                    <form onsubmit="saveAuroraConfig(event)">
+                        <div class="form-group">
+                            <label>Aurora Base URL</label>
+                            <input type="url" id="auroraBaseUrl" required placeholder="https://aurora.example.com">
+                            <small>Base URL of your Aurora Identity & Points platform</small>
+                        </div>
+                        <div class="form-group">
+                            <label>Client ID</label>
+                            <input type="text" id="auroraClientId" required>
+                            <small>OAuth2 Client ID from Aurora platform</small>
+                        </div>
+                        <div class="form-group">
+                            <label>Client Secret</label>
+                            <input type="text" id="auroraClientSecret" required>
+                            <small>OAuth2 Client Secret from Aurora platform</small>
+                        </div>
+                        <div class="form-group">
+                            <label>Redirect URI</label>
+                            <input type="url" id="auroraRedirectUri" required placeholder="http://localhost:3000/auth/callback">
+                            <small>Must match the redirect URI configured in Aurora</small>
+                        </div>
+                        <div class="form-group">
+                            <label>Service Key</label>
+                            <input type="text" id="auroraServiceKey" value="ai_generate">
+                            <small>Service key for billing API</small>
+                        </div>
+                        <button type="submit" class="btn btn-primary">Save Configuration</button>
+                    </form>
+                    <div id="auroraStatus" class="hidden" style="margin-top: 16px;"></div>
+                </div>
+            </div>
+
+            <!-- newapi Config -->
+            <div id="newapi-tab" class="tab-content">
+                <div class="card">
+                    <h3>newapi Configuration</h3>
+                    <form onsubmit="saveNewapiConfig(event)">
+                        <div class="form-group">
+                            <label>newapi Base URL</label>
+                            <input type="url" id="newapiBaseUrl" required placeholder="https://newapi.example.com/v1">
+                        </div>
+                        <div class="form-group">
+                            <label>API Key</label>
+                            <input type="text" id="newapiApiKey" required>
+                            <small>The API key will be tested upon saving</small>
+                        </div>
+                        <button type="submit" class="btn btn-primary">Save & Test Configuration</button>
+                    </form>
+                    <div id="newapiStatus" class="hidden" style="margin-top: 16px;"></div>
+                </div>
+            </div>
+
+            <!-- Models Config -->
+            <div id="models-tab" class="tab-content">
+                <div class="card">
+                    <h3>AI Models Configuration</h3>
+                    <div class="form-group">
+                        <label>Default Chat Model</label>
+                        <input type="text" id="defaultModel" placeholder="gpt-4o-mini">
+                        <small>Model used for user conversations</small>
+                    </div>
+                    <div class="form-group">
+                        <label>Title Generation Model</label>
+                        <input type="text" id="titleGenerationModel" placeholder="gpt-4o-mini">
+                        <small>Model used to generate conversation titles (can be a cheaper/faster model)</small>
+                    </div>
+                    <div class="form-group">
+                        <label>Enabled Models</label>
+                        <button type="button" class="btn btn-secondary" onclick="loadAvailableModels()">Load Models from newapi</button>
+                        <div id="modelsList" class="model-list" style="margin-top: 12px;">
+                            <div class="loading">Click "Load Models" to fetch available models</div>
+                        </div>
+                    </div>
+                    <button class="btn btn-primary" onclick="saveModelsConfig()">Save Models Configuration</button>
+                    <div id="modelsStatus" class="hidden" style="margin-top: 16px;"></div>
+                </div>
+            </div>
+
+            <!-- Billing Config -->
+            <div id="billing-tab" class="tab-content">
+                <div class="card">
+                    <h3>Dual-Ledger Billing Configuration</h3>
+                    <div class="alert info">
+                        The system tracks token usage internally and deducts from Aurora when the threshold is reached.
+                    </div>
+                    <div class="form-group">
+                        <label>Billing Threshold (tokens)</label>
+                        <input type="number" id="thresholdTokens" value="10000" min="1000">
+                        <small>Number of tokens before triggering Aurora billing</small>
+                    </div>
+                    <div class="form-group">
+                        <label>Aurora Deduction Unit</label>
+                        <input type="number" id="auroraDeductionUnit" value="10" min="1">
+                        <small>Points to deduct per billing batch</small>
+                    </div>
+                    <button class="btn btn-primary" onclick="saveBillingConfig()">Save Billing Configuration</button>
+                    <div id="billingStatus" class="hidden" style="margin-top: 16px;"></div>
+                </div>
+            </div>
+
+            <!-- Agent Pipeline Config -->
+            <div id="agent-tab" class="tab-content">
+                <div class="card">
+                    <h3>Agent Pipeline Configuration</h3>
+                    <div class="alert info">
+                        Agent is a multi-model collaborative system with three layers: Submodels (Layer A), Normalize (Layer B), and Final Gemini (Layer C). Configure it to enable the "agent" model in user chat.
+                    </div>
+
+                    <div class="form-group">
+                        <label>
+                            <input type="checkbox" id="agentEnabled">
+                            Enable Agent Model
+                        </label>
+                        <small>When enabled, "Agent" will appear in user model selector</small>
+                    </div>
+
+                    <div class="form-group">
+                        <label>Layer A: Submodels (OpenAI format, parallel execution)</label>
+                        <div id="submodelsList" style="margin-bottom: 8px; padding: 12px; border: 1px solid var(--border-color); border-radius: 6px; background: var(--bg-secondary); max-height: 300px; overflow-y: auto;">
+                            <small>Loading available models...</small>
+                        </div>
+                        <small>Select multiple models to run in parallel. Each must end with "-openai".</small>
+                    </div>
+
+                    <div class="form-group">
+                        <label>Layer B: Normalize Model (OpenAI format with function calling)</label>
+                        <select id="normalizeModel">
+                            <option value="">Loading...</option>
+                        </select>
+                        <small>Model used to format and normalize submodel outputs. Must end with "-openai".</small>
+                    </div>
+
+                    <div class="form-group">
+                        <label>Layer C: Final Model (Gemini format with thinking)</label>
+                        <select id="finalModel">
+                            <option value="">Loading...</option>
+                        </select>
+                        <small>Gemini model with thinking and optional search. Must end with "-gemini".</small>
+                    </div>
+
+                    <div class="form-group">
+                        <label>Thinking Budget (tokens)</label>
+                        <input type="number" id="thinkingBudget" value="4096" min="1024" max="8192" step="1024">
+                        <small>Max tokens for Gemini thinking process (1024-8192)</small>
+                    </div>
+
+                    <div class="form-group">
+                        <label>
+                            <input type="checkbox" id="defaultSearchEnabled">
+                            Default Search Enabled
+                        </label>
+                        <small>Whether to enable Google Search by default in Agent mode (users can toggle)</small>
+                    </div>
+
+                    <button class="btn btn-primary" onclick="saveAgentConfig()">Save Agent Configuration</button>
+                    <div id="agentStatus" class="hidden" style="margin-top: 16px;"></div>
+                </div>
+            </div>
+
+            <!-- Rate Limit Config -->
+            <div id="rate-limit-tab" class="tab-content">
+                <div class="card">
+                    <h3>Rate Limiting Configuration</h3>
+                    <div class="form-group">
+                        <label>Time Window (milliseconds)</label>
+                        <input type="number" id="rateLimitWindow" value="60000" min="1000">
+                        <small>Rate limit time window (60000 = 1 minute)</small>
+                    </div>
+                    <div class="form-group">
+                        <label>Max Requests per Window</label>
+                        <input type="number" id="rateLimitMax" value="30" min="1">
+                    </div>
+                    <div class="form-group">
+                        <label>Max Concurrent Streams</label>
+                        <input type="number" id="rateLimitStreams" value="3" min="1">
+                    </div>
+                    <button class="btn btn-primary" onclick="saveRateLimitConfig()">Save Rate Limit Configuration</button>
+                    <div id="rateLimitStatus" class="hidden" style="margin-top: 16px;"></div>
+                </div>
+            </div>
+
+            <!-- Logs & Users -->
+            <div id="logs-tab" class="tab-content">
+                <div class="card">
+                    <h3>Billing Logs</h3>
+                    <button class="btn btn-secondary" onclick="loadBillingLogs()">Refresh Logs</button>
+                    <div id="billingLogsContainer" style="margin-top: 16px;">
+                        <div class="loading">Click "Refresh Logs" to load billing logs</div>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <h3>Users</h3>
+                    <button class="btn btn-secondary" onclick="loadUsers()">Refresh Users</button>
+                    <div id="usersContainer" style="margin-top: 16px;">
+                        <div class="loading">Click "Refresh Users" to load user list</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="admin.js"></script>
+</body>
+</html>
